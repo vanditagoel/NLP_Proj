@@ -21,9 +21,9 @@ TRANSFORMER_MODEL_SPECS: dict[str, dict[str, str]] = {
         "description": "Cross-lingual RoBERTa trained on CommonCrawl across 100 languages including Hindi and Bengali.",
     },
     "indicbert": {
-        "name": "IndicBERT (ai4bharat/indic-bert)",
-        "hf_id": "ai4bharat/indic-bert",
+        "name": "IndicBERTv2 (ai4bharat/IndicBERTv2-MLM-only)",
+        "hf_id": "ai4bharat/IndicBERTv2-MLM-only",
         "family": "Indic Transformer",
-        "description": "AI4Bharat ALBERT-based model trained specifically on 12 major Indian languages.",
+        "description": "AI4Bharat IndicBERTv2 model trained on 23 Indian languages + English (open non-gated replacement for gated ai4bharat/indic-bert).",
     },
 }

@@ -1,0 +1,28 @@
+flowchart TB
+    subgraph TR_INF["1. Transformer Inference & Prediction Pipeline (ml/models/transformer.py & backend/app)"]
+        T1["Input Text (Hindi / Bengali / English)"] --> T2["Text Cleaning & Normalization\n(clean_text: NFC, URL/@mention removal, #tag unwrap)"]
+        T2 --> T3["Script & Language Identification\n(detect_script_language: Devanagari / Bengali regex + langdetect)"]
+        T3 --> T4["Direct Multilingual Tokenization\n(AutoTokenizer, max_length=96, padding/truncation;\nno test-time translation)"]
+        T4 --> T5["Fine-Tuned Transformer Encoder\n(MuRIL / IndicBERTv2 / mBERT / XLM-RoBERTa)"]
+        T5 --> T6["Sequence Classification Head\n(Linear logits + Softmax probabilities)"]
+        T6 --> T7["Three-Class Stance Prediction + Confidence\n(Favour / Against / None)"]
+    end
+
+    subgraph CL_INF["2. Classical ML Pipeline (ml/models/classical.py & ml/features/embeddings.py)"]
+        C1["Input Text (Hindi / Bengali / English)"] --> C2["Text Preprocessing\n(clean_text: NFC normalization, noise removal)"]
+        C2 --> C3{"Feature Extraction Branch"}
+        C3 --> C4["TF-IDF FeatureUnion\n(Word 1-2 n-grams max 20k + Char wb 3-5 n-grams max 25k)"]
+        C3 --> C5["Train-Split Dense Embeddings\n(GensimMeanEmbeddingVectorizer: Word2Vec / FastText 100d)"]
+        C4 --> C6["Classical Classifier\n(Logistic Regression / Calibrated LinearSVC / MultinomialNB)"]
+        C5 --> C7["StandardScaler + Logistic Regression"]
+        C6 --> C8["Stance Prediction + Probabilities\n(Favour / Against / None)"]
+        C7 --> C8
+    end
+
+    subgraph TRAIN_EVAL["3. Offline Data Preparation, Training & Evaluation Pipeline"]
+        D1["Source Corpora\n(Pol_NLI paired hypotheses + Climate-FEVER + TweetEval + Parallel Corpus)"] --> D2["Offline Translation (Train/Dataset Prep Only)\n(ml.translation.translate: MarianMT en->hi / en->bn + SHA-256 cache)"]
+        D2 --> D3["Leak-Free Group-Stratified Split (70 / 15 / 15)\n(group_stratified_split by group_id: Train 15,535 | Val 3,298 | Test 3,369)"]
+        D3 --> D4["Model Training\n(train_classical.py on Train split;\ntrain_transformer.py with AdamW, linear warmup, Val Macro F1 early stopping)"]
+        D4 --> D5["Held-Out Evaluation & Benchmarking (ml/evaluation/evaluate.py)\n(Accuracy, Macro/Weighted F1, Per-Class, Per-Language, Confusion Matrix, Size, Latency)"]
+        D5 --> D6["External Cross-Dataset Generalization\n(ClimaBench ClimateStance 900 tweets, 0 overlap)"]
+    end

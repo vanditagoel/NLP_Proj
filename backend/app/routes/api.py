@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import os
 from typing import Any
 
 import pandas as pd
@@ -12,6 +13,7 @@ from pydantic import BaseModel, Field
 from backend.app.services.ml_service import (
     get_dataset_samples,
     get_dataset_stats,
+    get_default_model_key,
     get_evaluation_summary,
     get_project_overview,
     get_training_status,
@@ -28,7 +30,7 @@ router = APIRouter(prefix="/api", tags=["indic-climate-stance"])
 class PredictRequest(BaseModel):
     text: str = Field(..., min_length=1)
     language: str = "Auto"
-    model_key: str = "tfidf_logreg"
+    model_key: str | None = None
 
 
 class CompareRequest(BaseModel):
@@ -118,7 +120,7 @@ def compare(req: CompareRequest) -> dict[str, Any]:
 async def batch_predict(
     file: UploadFile = File(...),
     text_column: str = Form("text"),
-    model_keys: str = Form("tfidf_logreg"),
+    model_keys: str = Form(""),
     return_csv: bool = Form(False),
 ) -> Any:
     raw_bytes = await file.read()
@@ -138,9 +140,10 @@ async def batch_predict(
 
     selected_keys = [k.strip() for k in model_keys.split(",") if k.strip()]
     if not selected_keys:
-        raise HTTPException(status_code=400, detail="Select at least one model.")
+        selected_keys = [get_default_model_key()]
 
-    df = df.head(500).copy()
+    max_rows = int(os.getenv("MAX_BATCH_ROWS", "1000"))
+    df = df.head(max_rows).copy()
     texts = df[text_column].fillna("").astype(str).tolist()
     primary_key = selected_keys[0]
 

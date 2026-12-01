@@ -1,0 +1,290 @@
+{
+  "best_model_key": "muril",
+  "best_model_name": "MuRIL (google/muril-base-cased)",
+  "models": [
+    {
+      "model_key": "muril",
+      "model_name": "MuRIL (google/muril-base-cased)",
+      "accuracy": 0.8976,
+      "macro_f1": 0.9005,
+      "weighted_f1": 0.8992,
+      "precision_macro": 0.9079,
+      "recall_macro": 0.9055,
+      "per_class": {
+        "Favour": {
+          "precision": 0.9824,
+          "recall": 0.8237,
+          "f1": 0.8961,
+          "support": 1356
+        },
+        "Against": {
+          "precision": 0.9654,
+          "recall": 0.9197,
+          "f1": 0.942,
+          "support": 971
+        },
+        "None": {
+          "precision": 0.7758,
+          "recall": 0.9731,
+          "f1": 0.8633,
+          "support": 1042
+        }
+      },
+      "confusion_matrix": [
+        [
+          1117,
+          21,
+          218
+        ],
+        [
+          3,
+          893,
+          75
+        ],
+        [
+          17,
+          11,
+          1014
+        ]
+      ],
+      "labels": [
+        "Favour",
+        "Against",
+        "None"
+      ],
+      "language_metrics": {
+        "Bengali": {
+          "samples": 789,
+          "accuracy": 0.9937,
+          "macro_f1": 0.993
+        },
+        "English": {
+          "samples": 1795,
+          "accuracy": 0.8139,
+          "macro_f1": 0.8167
+        },
+        "Hindi": {
+          "samples": 785,
+          "accuracy": 0.9924,
+          "macro_f1": 0.9902
+        }
+      },
+      "avg_inference_ms": 2.6985,
+      "test_samples": 3369,
+      "training_seconds": 104.85
+    },
+    {
+      "model_key": "indicbert",
+      "model_name": "IndicBERTv2 (ai4bharat/IndicBERTv2-MLM-only)",
+      "accuracy": 0.8848,
+      "macro_f1": 0.8891,
+      "weighted_f1": 0.8869,
+      "precision_macro": 0.8966,
+      "recall_macro": 0.891,
+      "per_class": {
+        "Favour": {
+          "precision": 0.9327,
+          "recall": 0.8282,
+          "f1": 0.8773,
+          "support": 1356
+        },
+        "Against": {
+          "precision": 0.991,
+          "recall": 0.9042,
+          "f1": 0.9456,
+          "support": 971
+        },
+        "None": {
+          "precision": 0.7662,
+          "recall": 0.9405,
+          "f1": 0.8445,
+          "support": 1042
+        }
+      },
+      "confusion_matrix": [
+        [
+          1123,
+          4,
+          229
+        ],
+        [
+          23,
+          878,
+          70
+        ],
+        [
+          58,
+          4,
+          980
+        ]
+      ],
+      "labels": [
+        "Favour",
+        "Against",
+        "None"
+      ],
+      "language_metrics": {
+        "Bengali": {
+          "samples": 789,
+          "accuracy": 0.9861,
+          "macro_f1": 0.9832
+        },
+        "English": {
+          "samples": 1795,
+          "accuracy": 0.7955,
+          "macro_f1": 0.8034
+        },
+        "Hindi": {
+          "samples": 785,
+          "accuracy": 0.9873,
+          "macro_f1": 0.9837
+        }
+      },
+      "avg_inference_ms": 2.9539,
+      "test_samples": 3369,
+      "training_seconds": 109.32
+    },
+    {
+      "model_key": "mbert",
+      "model_name": "mBERT (bert-base-multilingual-cased)",
+      "accuracy": 0.873,
+      "macro_f1": 0.8767,
+      "weighted_f1": 0.874,
+      "precision_macro": 0.8915,
+      "recall_macro": 0.8851,
+      "per_class": {
+        "Favour": {
+          "precision": 0.9875,
+          "recall": 0.7588,
+          "f1": 0.8582,
+          "support": 1356
+        },
+        "Against": {
+          "precision": 0.949,
+          "recall": 0.9011,
+          "f1": 0.9245,
+          "support": 971
+        },
+        "None": {
+          "precision": 0.7381,
+          "recall": 0.9952,
+          "f1": 0.8476,
+          "support": 1042
+        }
+      },
+      "confusion_matrix": [
+        [
+          1029,
+          45,
+          282
+        ],
+        [
+          10,
+          875,
+          86
+        ],
+        [
+          3,
+          2,
+          1037
+        ]
+      ],
+      "labels": [
+        "Favour",
+        "Against",
+        "None"
+      ],
+      "language_metrics": {
+        "Bengali": {
+          "samples": 789,
+          "accuracy": 0.9392,
+          "macro_f1": 0.9464
+        },
+        "English": {
+          "samples": 1795,
+          "accuracy": 0.7972,
+          "macro_f1": 0.8025
+        },
+        "Hindi": {
+          "samples": 785,
+          "accuracy": 0.9796,
+          "macro_f1": 0.978
+        }
+      },
+      "avg_inference_ms": 2.9326,
+      "test_samples": 3369,
+      "training_seconds": 108.47
+    },
+    {
+      "model_key": "xlmr",
+      "model_name": "XLM-RoBERTa (xlm-roberta-base)",
+      "accuracy": 0.8718,
+      "macro_f1": 0.875,
+      "weighted_f1": 0.8729,
+      "precision_macro": 0.8783,
+      "recall_macro": 0.8729,
+      "per_class": {
+        "Favour": {
+          "precision": 0.8653,
+          "recall": 0.8673,
+          "f1": 0.8663,
+          "support": 1356
+        },
+        "Against": {
+          "precision": 0.9701,
+          "recall": 0.9032,
+          "f1": 0.9355,
+          "support": 971
+        },
+        "None": {
+          "precision": 0.7993,
+          "recall": 0.8484,
+          "f1": 0.8231,
+          "support": 1042
+        }
+      },
+      "confusion_matrix": [
+        [
+          1176,
+          14,
+          166
+        ],
+        [
+          38,
+          877,
+          56
+        ],
+        [
+          145,
+          13,
+          884
+        ]
+      ],
+      "labels": [
+        "Favour",
+        "Against",
+        "None"
+      ],
+      "language_metrics": {
+        "Bengali": {
+          "samples": 789,
+          "accuracy": 0.9911,
+          "macro_f1": 0.9893
+        },
+        "English": {
+          "samples": 1795,
+          "accuracy": 0.7671,
+          "macro_f1": 0.7773
+        },
+        "Hindi": {
+          "samples": 785,
+          "accuracy": 0.9911,
+          "macro_f1": 0.9891
+        }
+      },
+      "avg_inference_ms": 3.211,
+      "test_samples": 3369,
+      "training_seconds": 117.3
+    }
+  ]
+}

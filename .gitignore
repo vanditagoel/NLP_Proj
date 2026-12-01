@@ -1,16 +1,36 @@
+# Node & Vite build artifacts
 node_modules/
 dist/
+
+# Python virtual environments & caches
 .venv/
+venv/
 __pycache__/
-*.pyc
+*.py[cod]
 *.pyo
+.pytest_cache/
+
+# OS & temporary files
 .DS_Store
+*.log.tmp
+
+# Environment & secrets
 .env
+.env.*
+!.env.example
+
+# Archives
+*.zip
+
+# Large raw datasets & binary model weights (>50-100 MB GitHub limit)
+data/raw/*.parquet
 models/trained/
 models/muril/
 models/mbert/
 models/xlmr/
 models/indicbert/
 models/pol_nli_auxiliary/
-data/raw/*.parquet
-*.zip
+models/external_experiments/
+models/final_model/*.safetensors
+models/final_model/*.bin
+models/final_model/*.pt

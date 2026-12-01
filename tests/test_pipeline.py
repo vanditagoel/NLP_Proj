@@ -130,6 +130,13 @@ def test_fastapi_endpoints_and_csv_batch():
     assert r_health.status_code == 200
     assert r_health.json()["status"] == "ok"
 
+    r_root_health = client.get("/health")
+    assert r_root_health.status_code == 200
+    assert r_root_health.json()["status"] == "ok"
+
+    r_empty = client.post("/api/predict", json={"text": "   ", "language": "Auto"})
+    assert r_empty.status_code == 400
+
     r_proj = client.get("/api/project")
     assert r_proj.status_code == 200
     assert "Indic" in r_proj.json()["project_title"]
@@ -176,3 +183,33 @@ def test_fastapi_endpoints_and_csv_batch():
         )
         assert r_batch.status_code == 200
         assert "prediction" in r_batch.text
+
+
+def test_prediction_and_validation_scripts(tmp_path: Path):
+    from scripts.generate_predictions import generate_predictions
+    from scripts.validate_output import validate_predictions
+
+    rows = []
+    for i in range(5):
+        rows.append({"Id": f"bn_{i}", "text": "জলবায়ু পরিবর্তন একটি গুরুতর সংকট।"})
+    for i in range(5):
+        rows.append({"Id": f"hi_{i}", "text": "जलवायु परिवर्तन एक गंभीर संकट है।"})
+    in_csv = tmp_path / "input.csv"
+    out_csv = tmp_path / "predictions.csv"
+    pd.DataFrame(rows).to_csv(in_csv, index=False)
+
+    df_out = generate_predictions(in_csv, out_csv, model_key="tfidf_logreg", batch_size=8)
+    assert len(df_out) == 10
+    assert set(df_out["prediction"]).issubset({"Favour", "Against", "None"})
+
+    report = validate_predictions(
+        predictions_path=out_csv,
+        input_path=in_csv,
+        expected_rows=10,
+        expected_bengali=5,
+        expected_hindi=5,
+        strict_counts=True,
+    )
+    assert report["valid"] is True
+    assert report["row_count"] == 10
+    assert report["detected_language_distribution"] == {"Bengali": 5, "Hindi": 5}

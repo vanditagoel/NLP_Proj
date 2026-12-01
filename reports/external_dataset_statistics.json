@@ -1,0 +1,50 @@
+{
+  "dataset_name": "AlanYky/climaBench-climateStance (evaluation split)",
+  "source_url": "https://huggingface.co/datasets/AlanYky/climaBench-climateStance",
+  "original_paper": "Vaid et al. (ACL SRW 2022); Spokoyny et al. (ClimaBench 2023)",
+  "license": "CC BY 4.0 (ClimaBench annotations/metadata; HF card unspecified)",
+  "total_samples": 900,
+  "language_distribution": {
+    "English": 900
+  },
+  "label_distribution": {
+    "Favour": 300,
+    "None": 300,
+    "Against": 300
+  },
+  "label_mapping": {
+    "1": "Favour",
+    "2": "Against",
+    "0": "None"
+  },
+  "duplicate_texts": 0,
+  "overlap_with_primary_22202_dataset": 0,
+  "used_in_primary_training": false,
+  "text_length_chars": {
+    "mean": 158.07,
+    "median": 150.0,
+    "min": 16,
+    "max": 286
+  },
+  "text_length_words": {
+    "mean": 25.72,
+    "median": 24.0,
+    "min": 3,
+    "max": 61
+  },
+  "auxiliary_indic_investigation": {
+    "dataset_name": "ciol-research/Dhoroni",
+    "source_url": "https://huggingface.co/datasets/ciol-research/Dhoroni",
+    "license": "MIT",
+    "total_samples": 2300,
+    "language": "Bengali",
+    "raw_stance_labels": {
+      "Positive": 1586,
+      "Neutral": 470,
+      "Negative": 137,
+      "Problematic": 107
+    },
+    "suitable_for_direct_3class_climate_concern_mapping": false,
+    "reason": "Negative denotes negative environmental event news (pollution, non-compliance) rather than climate-change skepticism/denial (Against)."
+  }
+}

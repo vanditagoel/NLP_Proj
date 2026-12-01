@@ -1,0 +1,72 @@
+{
+  "model_key": "indicbert",
+  "model_name": "IndicBERTv2 (ai4bharat/IndicBERTv2-MLM-only)",
+  "accuracy": 0.8988,
+  "macro_f1": 0.9012,
+  "weighted_f1": 0.8999,
+  "precision_macro": 0.9039,
+  "recall_macro": 0.9005,
+  "per_class": {
+    "Favour": {
+      "precision": 0.9098,
+      "recall": 0.8857,
+      "f1": 0.8976,
+      "support": 1356
+    },
+    "Against": {
+      "precision": 0.9824,
+      "recall": 0.9176,
+      "f1": 0.9489,
+      "support": 971
+    },
+    "None": {
+      "precision": 0.8196,
+      "recall": 0.8983,
+      "f1": 0.8571,
+      "support": 1042
+    }
+  },
+  "confusion_matrix": [
+    [
+      1201,
+      8,
+      147
+    ],
+    [
+      21,
+      891,
+      59
+    ],
+    [
+      98,
+      8,
+      936
+    ]
+  ],
+  "labels": [
+    "Favour",
+    "Against",
+    "None"
+  ],
+  "language_metrics": {
+    "Bengali": {
+      "samples": 789,
+      "accuracy": 0.9911,
+      "macro_f1": 0.9886
+    },
+    "English": {
+      "samples": 1795,
+      "accuracy": 0.8167,
+      "macro_f1": 0.8244
+    },
+    "Hindi": {
+      "samples": 785,
+      "accuracy": 0.9936,
+      "macro_f1": 0.9918
+    }
+  },
+  "avg_inference_ms": 7.9296,
+  "test_samples": 3369,
+  "training_seconds": 721.46,
+  "best_val_macro_f1": 0.9048
+}

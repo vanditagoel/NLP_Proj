@@ -1,5 +1,10 @@
-model_key,model_name,accuracy,macro_f1,weighted_f1,precision_macro,recall_macro,hindi_macro_f1,bengali_macro_f1,english_macro_f1,avg_inference_ms,training_seconds
-muril,MuRIL (google/muril-base-cased),0.8976,0.9005,0.8992,0.9079,0.9055,0.9902,0.993,0.8167,2.6985,104.85
-indicbert,IndicBERTv2 (ai4bharat/IndicBERTv2-MLM-only),0.8848,0.8891,0.8869,0.8966,0.891,0.9837,0.9832,0.8034,2.9539,109.32
-mbert,mBERT (bert-base-multilingual-cased),0.873,0.8767,0.874,0.8915,0.8851,0.978,0.9464,0.8025,2.9326,108.47
-xlmr,XLM-RoBERTa (xlm-roberta-base),0.8718,0.875,0.8729,0.8783,0.8729,0.9891,0.9893,0.7773,3.211,117.3
+model_key,model_name,accuracy,macro_f1,weighted_f1,precision_macro,recall_macro,hindi_macro_f1,bengali_macro_f1,english_macro_f1,avg_inference_ms,training_seconds,model_size_mb
+xlmr,XLM-RoBERTa (xlm-roberta-base),0.8994,0.9017,0.9007,0.9052,0.9014,0.9934,0.9859,0.8251,39.82,721.26,1076.992
+indicbert,IndicBERTv2 (ai4bharat/IndicBERTv2-MLM-only),0.8988,0.9012,0.8999,0.9039,0.9005,0.9918,0.9886,0.8244,22.3355,721.46,1068.067
+muril,MuRIL (google/muril-base-cased),0.8976,0.9004,0.8991,0.9053,0.8992,0.9934,0.9893,0.8216,6.1153,763.79,912.349
+mbert,mBERT (bert-base-multilingual-cased),0.8967,0.8994,0.8981,0.9036,0.8992,0.9885,0.9909,0.82,19.3493,928.64,681.274
+tfidf_logreg,TF-IDF + Logistic Regression,0.8833,0.8867,0.8849,0.8904,0.8866,0.981,0.985,0.8015,0.2275,3.618,2.658
+tfidf_svm,TF-IDF + Linear SVM,0.8804,0.885,0.8828,0.894,0.8872,0.9811,0.9892,0.7943,0.2314,3.588,4.72
+tfidf_nb,TF-IDF + Multinomial Naive Bayes,0.8738,0.8795,0.877,0.8988,0.8844,0.9906,0.9804,0.7779,0.2287,1.746,3.688
+word2vec_lr,Word2Vec + Logistic Regression,0.8584,0.861,0.8599,0.8646,0.8655,0.9689,0.9779,0.7589,0.0402,4.406,15.795
+fasttext_lr,FastText + Logistic Regression,0.8546,0.8587,0.8559,0.8627,0.862,0.9694,0.9652,0.7572,0.0577,16.891,45.894

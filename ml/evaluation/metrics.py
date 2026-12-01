@@ -210,6 +210,8 @@ def save_metrics_summary(models_metrics: list[dict[str, Any]]) -> dict[str, Any]
                     "bengali_macro_f1": lm.get("Bengali", {}).get("macro_f1"),
                     "english_macro_f1": lm.get("English", {}).get("macro_f1"),
                     "avg_inference_ms": m.get("avg_inference_ms"),
+                    "training_seconds": m.get("training_seconds"),
+                    "model_size_mb": m.get("model_size_mb"),
                 }
             )
         pd.DataFrame(rows).to_csv(METRICS_DIR / "evaluation_summary.csv", index=False)
