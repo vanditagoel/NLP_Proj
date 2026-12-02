@@ -81,7 +81,11 @@ def train_classical_models(
 
         out_dir = TRAINED_CLASSICAL_DIR if mode == "climate_stance" else (TRAINED_CLASSICAL_DIR / "pol_nli_auxiliary")
         out_dir.mkdir(parents=True, exist_ok=True)
-        joblib.dump(pipe, out_dir / f"{model_key}.joblib")
+        art_file = out_dir / f"{model_key}.joblib"
+        joblib.dump(pipe, art_file)
+        model_size_mb = round(art_file.stat().st_size / (1024 * 1024), 3)
+        with open(out_dir / f"{model_key}_meta.json", "w", encoding="utf-8") as f:
+            json.dump({"model_key": model_key, "training_seconds": train_sec, "model_size_mb": model_size_mb}, f, indent=2)
 
         val_macro_f1 = None
         if len(val_df) > 0:
@@ -109,6 +113,7 @@ def train_classical_models(
             avg_inference_ms=avg_inf_ms,
         )
         metrics["training_seconds"] = train_sec
+        metrics["model_size_mb"] = model_size_mb
         metrics["val_macro_f1"] = val_macro_f1
         all_metrics.append(metrics)
 

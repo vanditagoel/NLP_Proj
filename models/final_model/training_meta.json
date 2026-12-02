@@ -1,0 +1,27 @@
+{
+  "model_key": "indicbert",
+  "hf_id": "ai4bharat/IndicBERTv2-MLM-only",
+  "label_names": [
+    "Favour",
+    "Against",
+    "None"
+  ],
+  "best_val_macro_f1": 0.9048,
+  "training_seconds": 721.46,
+  "epochs_completed": 2,
+  "history": [
+    {
+      "epoch": 1.0,
+      "train_loss": 0.34648304388893864,
+      "val_macro_f1": 0.9043796974053452
+    },
+    {
+      "epoch": 2.0,
+      "train_loss": 0.21972822849125623,
+      "val_macro_f1": 0.9048409102912424
+    }
+  ],
+  "device_used": "mps",
+  "trainable_params": 43120131,
+  "total_params": 278043651
+}

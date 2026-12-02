@@ -1,0 +1,21 @@
+{
+  "selected_model_key": "indicbert",
+  "selected_model_name": "IndicBERTv2 (ai4bharat/IndicBERTv2-MLM-only)",
+  "hf_id": "ai4bharat/IndicBERTv2-MLM-only",
+  "labels": [
+    "Favour",
+    "Against",
+    "None"
+  ],
+  "id2label": {
+    "0": "Favour",
+    "1": "Against",
+    "2": "None"
+  },
+  "label2id": {
+    "Favour": 0,
+    "Against": 1,
+    "None": 2
+  },
+  "selection_rationale": "Highest validation Macro F1 (0.9048), #1 on non-templated real test subset (0.5533 Macro F1, 0.6405 Bengali F1, 0.7504 Hindi F1), #1 transformer on external-only ClimaBench (0.5391), and 1.8x faster inference than XLM-RoBERTa."
+}

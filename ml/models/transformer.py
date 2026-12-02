@@ -12,9 +12,11 @@ import torch
 from sklearn.metrics import f1_score
 from torch.utils.data import DataLoader, Dataset
 from transformers import (
+    Adafactor,
     AutoConfig,
     AutoModelForSequenceClassification,
     AutoTokenizer,
+    DataCollatorWithPadding,
     get_linear_schedule_with_warmup,
 )
 
@@ -26,19 +28,18 @@ class StanceDataset(Dataset):
         self.encodings = tokenizer(
             texts,
             truncation=True,
-            padding="max_length",
+            padding=False,
             max_length=max_length,
-            return_tensors="pt",
         )
         self.labels = labels
 
     def __len__(self) -> int:
-        return int(self.encodings["input_ids"].shape[0])
+        return int(len(self.encodings["input_ids"]))
 
-    def __getitem__(self, idx: int) -> dict[str, torch.Tensor]:
-        item = {k: v[idx] for k, v in self.encodings.items()}
+    def __getitem__(self, idx: int) -> dict[str, Any]:
+        item: dict[str, Any] = {k: v[idx] for k, v in self.encodings.items()}
         if self.labels is not None:
-            item["labels"] = torch.tensor(self.labels[idx], dtype=torch.long)
+            item["labels"] = int(self.labels[idx])
         return item
 
 
@@ -67,6 +68,21 @@ def check_transformer_compatibility(model_key: str) -> dict[str, Any]:
         }
 
 
+def _get_device() -> torch.device:
+    if torch.cuda.is_available():
+        return torch.device("cuda")
+    if torch.backends.mps.is_available():
+        return torch.device("mps")
+    return torch.device("cpu")
+
+
+def _empty_device_cache(device: torch.device) -> None:
+    if device.type == "cuda" and torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    elif device.type == "mps" and hasattr(torch, "mps") and torch.backends.mps.is_available():
+        torch.mps.empty_cache()
+
+
 def train_transformer_model(
     model_key: str,
     train_texts: list[str],
@@ -91,27 +107,48 @@ def train_transformer_model(
     spec = TRANSFORMER_MODEL_SPECS[model_key]
     hf_id = spec["hf_id"]
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = _get_device()
     fp16_active = bool(use_fp16 and device.type == "cuda")
-    print(f"\n=== Training {spec['name']} on {device} (fp16={fp16_active}) ===")
+    mps_bf16 = device.type == "mps"
+    print(f"\n=== Training {spec['name']} on {device} (fp16={fp16_active}, bf16={mps_bf16}) ===")
 
     tokenizer = AutoTokenizer.from_pretrained(hf_id)
     id2label = {i: lbl for i, lbl in enumerate(label_names)}
     label2id = {lbl: i for i, lbl in enumerate(label_names)}
-    model = AutoModelForSequenceClassification.from_pretrained(
-        hf_id,
-        num_labels=len(label_names),
-        id2label=id2label,
-        label2id=label2id,
-    )
+    load_kwargs: dict[str, Any] = {
+        "num_labels": len(label_names),
+        "id2label": id2label,
+        "label2id": label2id,
+    }
+    if device.type == "mps":
+        load_kwargs["attn_implementation"] = "eager"
+    model = AutoModelForSequenceClassification.from_pretrained(hf_id, **load_kwargs)
+    if device.type == "mps":
+        for p_name, param in model.named_parameters():
+            if "embeddings" in p_name or any(f"encoder.layer.{i}." in p_name for i in range(6)):
+                param.requires_grad = False
+    trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    total_params = sum(p.numel() for p in model.parameters())
+    print(f"Trainable params: {trainable_params:,} / {total_params:,}", flush=True)
     model.to(device)
 
+    collator = DataCollatorWithPadding(tokenizer)
     train_ds = StanceDataset(train_texts, train_labels, tokenizer, max_length=max_length)
     val_ds = StanceDataset(val_texts, val_labels, tokenizer, max_length=max_length)
-    train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True)
-    val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False)
+    train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True, collate_fn=collator)
+    val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False, collate_fn=collator)
 
-    optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
+    trainable_param_list = [p for p in model.parameters() if p.requires_grad]
+    if device.type == "mps":
+        optimizer: torch.optim.Optimizer = Adafactor(
+            trainable_param_list,
+            lr=learning_rate,
+            scale_parameter=False,
+            relative_step=False,
+            weight_decay=weight_decay,
+        )
+    else:
+        optimizer = torch.optim.AdamW(trainable_param_list, lr=learning_rate, weight_decay=weight_decay)
     total_steps = max(1, (len(train_loader) // max(1, gradient_accumulation_steps)) * epochs)
     scheduler = get_linear_schedule_with_warmup(
         optimizer,
@@ -133,7 +170,9 @@ def train_transformer_model(
 
         for step, batch in enumerate(train_loader):
             batch = {k: v.to(device) for k, v in batch.items()}
-            with torch.amp.autocast("cuda", enabled=fp16_active):
+            autocast_device = "mps" if mps_bf16 else "cuda"
+            autocast_dtype = torch.bfloat16 if mps_bf16 else torch.float16
+            with torch.amp.autocast(autocast_device, dtype=autocast_dtype, enabled=(fp16_active or mps_bf16)):
                 out = model(**batch)
                 loss = out.loss / max(1, gradient_accumulation_steps)
 
@@ -151,13 +190,22 @@ def train_transformer_model(
                     optimizer.step()
                 scheduler.step()
                 optimizer.zero_grad()
+            if device.type == "mps" and (step + 1) % 100 == 0:
+                _empty_device_cache(device)
+            if (step + 1) % 200 == 0 or (step + 1) == len(train_loader):
+                print(
+                    f"  Epoch {epoch}/{epochs} step {step + 1}/{len(train_loader)} | avg_loss={total_loss / (step + 1):.4f}",
+                    flush=True,
+                )
 
         model.eval()
         val_preds: list[int] = []
+        _empty_device_cache(device)
         with torch.inference_mode():
             for batch in val_loader:
                 inputs = {k: v.to(device) for k, v in batch.items() if k != "labels"}
-                logits = model(**inputs).logits
+                with torch.amp.autocast("mps", dtype=torch.bfloat16, enabled=mps_bf16):
+                    logits = model(**inputs).logits
                 val_preds.extend(torch.argmax(logits, dim=-1).cpu().tolist())
 
         val_f1 = float(f1_score(val_labels, val_preds, average="macro", zero_division=0))
@@ -186,16 +234,20 @@ def train_transformer_model(
         "epochs_completed": len(history),
         "history": history,
         "device_used": str(device),
+        "trainable_params": trainable_params,
+        "total_params": total_params,
     }
     with open(output_dir / "training_meta.json", "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=2)
 
     del model, optimizer, scheduler, train_loader, val_loader
     gc.collect()
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
+    _empty_device_cache(device)
 
     return meta
+
+
+_MODEL_CACHE: dict[str, tuple[Any, Any]] = {}
 
 
 def predict_with_saved_transformer(
@@ -203,33 +255,47 @@ def predict_with_saved_transformer(
     texts: list[str],
     max_length: int = 96,
     batch_size: int = 16,
+    use_cache: bool = False,
 ) -> tuple[list[str], np.ndarray]:
     if not (model_dir / "config.json").exists():
         raise FileNotFoundError(f"Model not trained at {model_dir}")
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    tokenizer = AutoTokenizer.from_pretrained(model_dir)
-    model = AutoModelForSequenceClassification.from_pretrained(model_dir)
-    model.to(device)
-    model.eval()
+    device = _get_device()
+    cache_key = str(model_dir.resolve())
+    if use_cache and cache_key in _MODEL_CACHE:
+        tokenizer, model = _MODEL_CACHE[cache_key]
+    else:
+        if use_cache and _MODEL_CACHE:
+            _MODEL_CACHE.clear()
+            gc.collect()
+            _empty_device_cache(device)
+        tokenizer = AutoTokenizer.from_pretrained(model_dir)
+        model = AutoModelForSequenceClassification.from_pretrained(model_dir)
+        model.to(device)
+        model.eval()
+        if use_cache:
+            _MODEL_CACHE[cache_key] = (tokenizer, model)
 
+    collator = DataCollatorWithPadding(tokenizer)
     ds = StanceDataset(texts, None, tokenizer, max_length=max_length)
-    loader = DataLoader(ds, batch_size=batch_size, shuffle=False)
+    loader = DataLoader(ds, batch_size=batch_size, shuffle=False, collate_fn=collator)
 
     probs_all: list[np.ndarray] = []
+    mps_bf16 = device.type == "mps"
     with torch.inference_mode():
         for batch in loader:
             inputs = {k: v.to(device) for k, v in batch.items()}
-            logits = model(**inputs).logits
-            probs = torch.softmax(logits, dim=-1).cpu().numpy()
+            with torch.amp.autocast("mps", dtype=torch.bfloat16, enabled=mps_bf16):
+                logits = model(**inputs).logits
+            probs = torch.softmax(logits.float(), dim=-1).cpu().numpy()
             probs_all.append(probs)
 
     probs_mat = np.vstack(probs_all) if probs_all else np.zeros((0, len(model.config.id2label)))
     id2label = model.config.id2label
     pred_labels = [str(id2label[int(idx)]) for idx in np.argmax(probs_mat, axis=1)]
 
-    del model
-    gc.collect()
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
+    if not use_cache:
+        del model
+        gc.collect()
+        _empty_device_cache(device)
     return pred_labels, probs_mat

@@ -1,0 +1,72 @@
+{
+  "model_key": "xlmr",
+  "model_name": "XLM-RoBERTa (xlm-roberta-base)",
+  "accuracy": 0.8994,
+  "macro_f1": 0.9017,
+  "weighted_f1": 0.9007,
+  "precision_macro": 0.9052,
+  "recall_macro": 0.9014,
+  "per_class": {
+    "Favour": {
+      "precision": 0.9214,
+      "recall": 0.882,
+      "f1": 0.9013,
+      "support": 1356
+    },
+    "Against": {
+      "precision": 0.9844,
+      "recall": 0.9114,
+      "f1": 0.9465,
+      "support": 971
+    },
+    "None": {
+      "precision": 0.8097,
+      "recall": 0.9107,
+      "f1": 0.8573,
+      "support": 1042
+    }
+  },
+  "confusion_matrix": [
+    [
+      1196,
+      7,
+      153
+    ],
+    [
+      16,
+      885,
+      70
+    ],
+    [
+      86,
+      7,
+      949
+    ]
+  ],
+  "labels": [
+    "Favour",
+    "Against",
+    "None"
+  ],
+  "language_metrics": {
+    "Bengali": {
+      "samples": 789,
+      "accuracy": 0.9886,
+      "macro_f1": 0.9859
+    },
+    "English": {
+      "samples": 1795,
+      "accuracy": 0.8184,
+      "macro_f1": 0.8251
+    },
+    "Hindi": {
+      "samples": 785,
+      "accuracy": 0.9949,
+      "macro_f1": 0.9934
+    }
+  },
+  "avg_inference_ms": 7.218,
+  "test_samples": 3369,
+  "training_seconds": 721.26,
+  "best_val_macro_f1": 0.9013
+}

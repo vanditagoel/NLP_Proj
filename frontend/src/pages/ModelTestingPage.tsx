@@ -29,9 +29,13 @@ const EXAMPLES = [
 
 export function ModelTestingPage({ models }: { models: RegisteredModel[] }) {
   const trainedModels = models.filter((m) => m.trained);
+  const preferredDefault =
+    trainedModels.find((m) => m.model_key === 'indicbert')?.model_key ||
+    trainedModels[0]?.model_key ||
+    'indicbert';
   const [text, setText] = useState(EXAMPLES[0].text);
   const [language, setLanguage] = useState('Auto');
-  const [selectedModel, setSelectedModel] = useState<string>(trainedModels[0]?.model_key || 'muril');
+  const [selectedModel, setSelectedModel] = useState<string>(preferredDefault);
   const [compareMode, setCompareMode] = useState(false);
 
   const [loading, setLoading] = useState(false);
@@ -45,7 +49,7 @@ export function ModelTestingPage({ models }: { models: RegisteredModel[] }) {
   const [csvPreviewRows, setCsvPreviewRows] = useState<string[][]>([]);
   const [textColumn, setTextColumn] = useState('text');
   const [batchModelKeys, setBatchModelKeys] = useState<string[]>(
-    trainedModels.length > 0 ? [trainedModels[0].model_key] : ['muril']
+    trainedModels.length > 0 ? [preferredDefault] : ['indicbert']
   );
   const [batchLoading, setBatchLoading] = useState(false);
   const [batchError, setBatchError] = useState<string | null>(null);
@@ -53,10 +57,10 @@ export function ModelTestingPage({ models }: { models: RegisteredModel[] }) {
 
   useEffect(() => {
     if (trainedModels.length > 0 && !trainedModels.some((m) => m.model_key === selectedModel)) {
-      setSelectedModel(trainedModels[0].model_key);
+      setSelectedModel(preferredDefault);
     }
     if (trainedModels.length > 0 && batchModelKeys.every((k) => !trainedModels.some((m) => m.model_key === k))) {
-      setBatchModelKeys([trainedModels[0].model_key]);
+      setBatchModelKeys([preferredDefault]);
     }
   }, [models]);
 

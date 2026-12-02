@@ -1,0 +1,259 @@
+{
+  "climate_stance_dataset": {
+    "total_samples": 22202,
+    "unique_group_ids": 11952,
+    "language_distribution": {
+      "English": 11952,
+      "Hindi": 5125,
+      "Bengali": 5125
+    },
+    "class_distribution": {
+      "Favour": 8896,
+      "None": 6939,
+      "Against": 6367
+    },
+    "split_distribution": {
+      "Train": 15535,
+      "Test": 3369,
+      "Validation": 3298
+    },
+    "translation_status": {
+      "Original": 11952,
+      "Translated": 10250
+    },
+    "is_machine_translated_col": {
+      "False": 22002,
+      "True": 200
+    },
+    "source_distribution": {
+      "indic_climate_parallel_corpus": 15075,
+      "tdiggelm/climate_fever": 4995,
+      "mlburnham/Pol_NLI::global_warming_stance_entailment": 1569,
+      "cardiffnlp/tweet_eval::stance_climate": 563
+    },
+    "source_x_language": {
+      "Bengali": {
+        "cardiffnlp/tweet_eval::stance_climate": 0,
+        "indic_climate_parallel_corpus": 5025,
+        "mlburnham/Pol_NLI::global_warming_stance_entailment": 100,
+        "tdiggelm/climate_fever": 0
+      },
+      "English": {
+        "cardiffnlp/tweet_eval::stance_climate": 563,
+        "indic_climate_parallel_corpus": 5025,
+        "mlburnham/Pol_NLI::global_warming_stance_entailment": 1369,
+        "tdiggelm/climate_fever": 4995
+      },
+      "Hindi": {
+        "cardiffnlp/tweet_eval::stance_climate": 0,
+        "indic_climate_parallel_corpus": 5025,
+        "mlburnham/Pol_NLI::global_warming_stance_entailment": 100,
+        "tdiggelm/climate_fever": 0
+      }
+    },
+    "source_x_label": {
+      "Against": {
+        "cardiffnlp/tweet_eval::stance_climate": 26,
+        "indic_climate_parallel_corpus": 5616,
+        "mlburnham/Pol_NLI::global_warming_stance_entailment": 286,
+        "tdiggelm/climate_fever": 439
+      },
+      "Favour": {
+        "cardiffnlp/tweet_eval::stance_climate": 334,
+        "indic_climate_parallel_corpus": 6723,
+        "mlburnham/Pol_NLI::global_warming_stance_entailment": 651,
+        "tdiggelm/climate_fever": 1188
+      },
+      "None": {
+        "cardiffnlp/tweet_eval::stance_climate": 203,
+        "indic_climate_parallel_corpus": 2736,
+        "mlburnham/Pol_NLI::global_warming_stance_entailment": 632,
+        "tdiggelm/climate_fever": 3368
+      }
+    },
+    "language_x_class": {
+      "Bengali": {
+        "Against": 1887,
+        "Favour": 2279,
+        "None": 959
+      },
+      "English": {
+        "Against": 2598,
+        "Favour": 4334,
+        "None": 5020
+      },
+      "Hindi": {
+        "Against": 1882,
+        "Favour": 2283,
+        "None": 960
+      }
+    },
+    "split_x_language": {
+      "Test": {
+        "Bengali": 789,
+        "English": 1795,
+        "Hindi": 785
+      },
+      "Train": {
+        "Bengali": 3583,
+        "English": 8365,
+        "Hindi": 3587
+      },
+      "Validation": {
+        "Bengali": 753,
+        "English": 1792,
+        "Hindi": 753
+      }
+    },
+    "split_x_class": {
+      "Test": {
+        "Against": 971,
+        "Favour": 1356,
+        "None": 1042
+      },
+      "Train": {
+        "Against": 4452,
+        "Favour": 6215,
+        "None": 4868
+      },
+      "Validation": {
+        "Against": 944,
+        "Favour": 1325,
+        "None": 1029
+      }
+    },
+    "split_x_source": {
+      "Test": {
+        "cardiffnlp/tweet_eval::stance_climate": 88,
+        "indic_climate_parallel_corpus": 2310,
+        "mlburnham/Pol_NLI::global_warming_stance_entailment": 234,
+        "tdiggelm/climate_fever": 737
+      },
+      "Train": {
+        "cardiffnlp/tweet_eval::stance_climate": 388,
+        "indic_climate_parallel_corpus": 10539,
+        "mlburnham/Pol_NLI::global_warming_stance_entailment": 1105,
+        "tdiggelm/climate_fever": 3503
+      },
+      "Validation": {
+        "cardiffnlp/tweet_eval::stance_climate": 87,
+        "indic_climate_parallel_corpus": 2226,
+        "mlburnham/Pol_NLI::global_warming_stance_entailment": 230,
+        "tdiggelm/climate_fever": 755
+      }
+    },
+    "duplicate_exact_texts": 0,
+    "duplicate_lowercased_texts": 0,
+    "duplicate_ids": 0,
+    "missing_values": {
+      "id": 0,
+      "original_id": 0,
+      "group_id": 0,
+      "original_text": 0,
+      "text": 0,
+      "language": 0,
+      "language_code": 0,
+      "label": 0,
+      "original_label": 0,
+      "original_source": 0,
+      "translation_language": 0,
+      "translation_status": 0,
+      "is_machine_translated": 0,
+      "split": 0
+    },
+    "empty_texts": 0,
+    "split_leakage": {
+      "group_id_train_val_overlap": 0,
+      "group_id_train_test_overlap": 0,
+      "group_id_val_test_overlap": 0,
+      "text_lower_train_val_overlap": 0,
+      "text_lower_train_test_overlap": 0,
+      "text_lower_val_test_overlap": 0
+    },
+    "text_length_chars": {
+      "mean": 162.13,
+      "median": 160.0,
+      "min": 17,
+      "max": 1979
+    },
+    "text_length_words": {
+      "mean": 24.93,
+      "median": 24.0,
+      "min": 3,
+      "max": 288
+    },
+    "real_vs_templated": {
+      "real_external_corpus_rows": 7127,
+      "templated_parallel_corpus_rows": 15075,
+      "real_by_language": {
+        "English": 6927,
+        "Hindi": 100,
+        "Bengali": 100
+      }
+    }
+  },
+  "climate_stance_source": {
+    "total_samples": 1369,
+    "unique_group_ids": 1369,
+    "language_distribution": {
+      "English": 1369
+    },
+    "class_distribution": {
+      "Favour": 571,
+      "None": 537,
+      "Against": 261
+    },
+    "source": {
+      "mlburnham/Pol_NLI::global_warming_stance_entailment": 1369
+    },
+    "duplicate_texts": 0
+  },
+  "climate_stance_translated": {
+    "total_samples": 400,
+    "unique_group_ids": 200,
+    "language_distribution": {
+      "English": 200,
+      "Hindi": 100,
+      "Bengali": 100
+    },
+    "class_distribution": {
+      "None": 190,
+      "Favour": 160,
+      "Against": 50
+    },
+    "translation_status": {
+      "Original": 200,
+      "Translated": 200
+    }
+  },
+  "pol_nli_auxiliary": {
+    "total_samples": 6000,
+    "split_distribution": {
+      "Train": 4000,
+      "Validation": 1000,
+      "Test": 1000
+    },
+    "label_distribution": {
+      "not_entailment": 3342,
+      "entailment": 2658
+    },
+    "top_subdatasets": {
+      "mlburnham/PoliStance_Affect": 852,
+      "mlburnham/dem_rep_party_platform_topics": 679,
+      "mlburnham/targeted_hatespeech_entailment": 637,
+      "mlburnham/bill_summary_entailment": 633,
+      "mlburnham/acled_event_entailment": 518,
+      "mlburnham/argument_quality_ranking_entailment": 466,
+      "mlburnham/violent_hatespeech_entailment": 297,
+      "mlburnham/polistance_issue_tweets": 295,
+      "mlburnham/supreme_court_summary_entailment": 289,
+      "mlburnham/gtd_event_entailment": 210
+    }
+  },
+  "split_files_row_counts": {
+    "climate_train": 15535,
+    "climate_validation": 3298,
+    "climate_test": 3369,
+    "sum_climate_splits": 22202
+  }
+}

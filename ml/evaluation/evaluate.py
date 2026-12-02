@@ -56,6 +56,10 @@ def evaluate_all_trained_models() -> dict[str, Any]:
             model_name=spec["name"],
             avg_inference_ms=inf_ms,
         )
+        m["model_size_mb"] = round(art_path.stat().st_size / (1024 * 1024), 3)
+        meta_path = TRAINED_CLASSICAL_DIR / f"{model_key}_meta.json"
+        if meta_path.exists():
+            m["training_seconds"] = json.loads(meta_path.read_text(encoding="utf-8")).get("training_seconds")
         save_confusion_matrix_chart(
             m["confusion_matrix"],
             labels=labels,
@@ -81,6 +85,14 @@ def evaluate_all_trained_models() -> dict[str, Any]:
             model_name=spec["name"],
             avg_inference_ms=inf_ms,
         )
+        m["model_size_mb"] = round(
+            sum(p.stat().st_size for p in model_dir.rglob("*") if p.is_file()) / (1024 * 1024), 3
+        )
+        t_meta_path = model_dir / "training_meta.json"
+        if t_meta_path.exists():
+            t_meta = json.loads(t_meta_path.read_text(encoding="utf-8"))
+            m["training_seconds"] = t_meta.get("training_seconds")
+            m["best_val_macro_f1"] = t_meta.get("best_val_macro_f1")
         save_confusion_matrix_chart(
             m["confusion_matrix"],
             labels=labels,

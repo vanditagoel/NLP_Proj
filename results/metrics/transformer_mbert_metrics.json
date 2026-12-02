@@ -1,0 +1,72 @@
+{
+  "model_key": "mbert",
+  "model_name": "mBERT (bert-base-multilingual-cased)",
+  "accuracy": 0.8967,
+  "macro_f1": 0.8994,
+  "weighted_f1": 0.8981,
+  "precision_macro": 0.9036,
+  "recall_macro": 0.8992,
+  "per_class": {
+    "Favour": {
+      "precision": 0.9193,
+      "recall": 0.8739,
+      "f1": 0.896,
+      "support": 1356
+    },
+    "Against": {
+      "precision": 0.9877,
+      "recall": 0.9073,
+      "f1": 0.9458,
+      "support": 971
+    },
+    "None": {
+      "precision": 0.8039,
+      "recall": 0.9165,
+      "f1": 0.8565,
+      "support": 1042
+    }
+  },
+  "confusion_matrix": [
+    [
+      1185,
+      8,
+      163
+    ],
+    [
+      20,
+      881,
+      70
+    ],
+    [
+      84,
+      3,
+      955
+    ]
+  ],
+  "labels": [
+    "Favour",
+    "Against",
+    "None"
+  ],
+  "language_metrics": {
+    "Bengali": {
+      "samples": 789,
+      "accuracy": 0.9924,
+      "macro_f1": 0.9909
+    },
+    "English": {
+      "samples": 1795,
+      "accuracy": 0.8134,
+      "macro_f1": 0.82
+    },
+    "Hindi": {
+      "samples": 785,
+      "accuracy": 0.9911,
+      "macro_f1": 0.9885
+    }
+  },
+  "avg_inference_ms": 8.1282,
+  "test_samples": 3369,
+  "training_seconds": 928.64,
+  "best_val_macro_f1": 0.8956
+}

@@ -1,0 +1,42 @@
+experiment,eval_split,train_samples,eval_samples,model_key,model_name,accuracy,macro_f1,weighted_f1,precision_macro,recall_macro,favour_f1,against_f1,none_f1,avg_inference_ms
+Exp_A_ZeroShot_Transfer,external_full_900,15535,900,tfidf_logreg,TF-IDF + Logistic Regression,0.4122,0.3859,0.3859,0.4798,0.4122,0.4245,0.2606,0.4726,0.193
+Exp_A_ZeroShot_Transfer,external_test_180,15535,180,tfidf_logreg,TF-IDF + Logistic Regression,0.3833,0.3556,0.3556,0.4092,0.3833,0.416,0.2078,0.443,0.3454
+Exp_A_ZeroShot_Transfer,external_full_900,15535,900,tfidf_svm,TF-IDF + Linear SVM,0.38,0.3222,0.3222,0.4912,0.38,0.3019,0.1754,0.4893,0.1997
+Exp_A_ZeroShot_Transfer,external_test_180,15535,180,tfidf_svm,TF-IDF + Linear SVM,0.4056,0.343,0.343,0.4686,0.4056,0.3962,0.1194,0.5134,0.23
+Exp_A_ZeroShot_Transfer,external_full_900,15535,900,tfidf_nb,TF-IDF + Multinomial Naive Bayes,0.3256,0.1715,0.1715,0.3384,0.3256,0.019,0.0066,0.489,0.1951
+Exp_A_ZeroShot_Transfer,external_test_180,15535,180,tfidf_nb,TF-IDF + Multinomial Naive Bayes,0.3222,0.1632,0.1632,0.1092,0.3222,0.0,0.0,0.4895,0.2257
+Exp_A_ZeroShot_Transfer,external_full_900,15535,900,word2vec_lr,Word2Vec + Logistic Regression,0.3289,0.2793,0.2793,0.348,0.3289,0.1834,0.2087,0.4458,0.0388
+Exp_A_ZeroShot_Transfer,external_test_180,15535,180,word2vec_lr,Word2Vec + Logistic Regression,0.2722,0.2256,0.2256,0.2775,0.2722,0.1099,0.1795,0.3874,0.0437
+Exp_A_ZeroShot_Transfer,external_full_900,15535,900,fasttext_lr,FastText + Logistic Regression,0.3222,0.2352,0.2352,0.323,0.3222,0.1496,0.0925,0.4634,0.1607
+Exp_A_ZeroShot_Transfer,external_test_180,15535,180,fasttext_lr,FastText + Logistic Regression,0.3111,0.2023,0.2023,0.278,0.3111,0.0563,0.087,0.4636,0.1686
+Exp_A_ZeroShot_Transfer,external_full_900,15535,900,muril,MuRIL (google/muril-base-cased),0.3722,0.3058,0.3058,0.5304,0.3722,0.476,0.0703,0.3713,10.2121
+Exp_A_ZeroShot_Transfer,external_test_180,15535,180,muril,MuRIL (google/muril-base-cased),0.3389,0.2826,0.2826,0.5517,0.3389,0.4396,0.0952,0.313,14.3063
+Exp_A_ZeroShot_Transfer,external_full_900,15535,900,mbert,mBERT (bert-base-multilingual-cased),0.4189,0.3908,0.3908,0.4555,0.4189,0.5062,0.3511,0.3151,8.7476
+Exp_A_ZeroShot_Transfer,external_test_180,15535,180,mbert,mBERT (bert-base-multilingual-cased),0.3944,0.3644,0.3644,0.4488,0.3944,0.4731,0.3409,0.2791,10.54
+Exp_A_ZeroShot_Transfer,external_full_900,15535,900,xlmr,XLM-RoBERTa (xlm-roberta-base),0.4767,0.4647,0.4647,0.5327,0.4767,0.5323,0.4252,0.4366,9.9954
+Exp_A_ZeroShot_Transfer,external_test_180,15535,180,xlmr,XLM-RoBERTa (xlm-roberta-base),0.4833,0.4641,0.4641,0.5237,0.4833,0.5644,0.3953,0.4324,19.597
+Exp_A_ZeroShot_Transfer,external_full_900,15535,900,indicbert,IndicBERTv2 (ai4bharat/IndicBERTv2-MLM-only),0.4511,0.4282,0.4282,0.5229,0.4511,0.524,0.4038,0.3568,8.5324
+Exp_A_ZeroShot_Transfer,external_test_180,15535,180,indicbert,IndicBERTv2 (ai4bharat/IndicBERTv2-MLM-only),0.4611,0.4352,0.4352,0.5534,0.4611,0.5355,0.3951,0.375,15.0047
+Exp_B_External_Only,external_test_180,540,180,tfidf_logreg,TF-IDF + Logistic Regression,0.55,0.5404,0.5404,0.5498,0.55,0.619,0.5778,0.4242,0.2083
+Exp_B_External_Only,external_test_180,540,180,tfidf_svm,TF-IDF + Linear SVM,0.55,0.5398,0.5398,0.547,0.55,0.592,0.6074,0.42,0.237
+Exp_B_External_Only,external_test_180,540,180,tfidf_nb,TF-IDF + Multinomial Naive Bayes,0.5278,0.5033,0.5033,0.5222,0.5278,0.5968,0.5986,0.3146,0.2154
+Exp_B_External_Only,external_test_180,540,180,word2vec_lr,Word2Vec + Logistic Regression,0.4056,0.3874,0.3874,0.3976,0.4056,0.4182,0.4967,0.2474,0.037
+Exp_B_External_Only,external_test_180,540,180,fasttext_lr,FastText + Logistic Regression,0.4944,0.4925,0.4925,0.4952,0.4944,0.5512,0.4677,0.4587,0.1752
+Exp_B_External_Only,external_test_180,540,180,muril,MuRIL (google/muril-base-cased),0.4389,0.3987,0.3987,0.4473,0.4389,0.5349,0.4587,0.2025,13.826
+Exp_B_External_Only,external_test_180,540,180,mbert,mBERT (bert-base-multilingual-cased),0.5389,0.5378,0.5378,0.5394,0.5389,0.6116,0.5197,0.4821,15.4506
+Exp_B_External_Only,external_test_180,540,180,xlmr,XLM-RoBERTa (xlm-roberta-base),0.5444,0.5137,0.5137,0.5562,0.5444,0.6423,0.5816,0.3171,23.3475
+Exp_B_External_Only,external_test_180,540,180,indicbert,IndicBERTv2 (ai4bharat/IndicBERTv2-MLM-only),0.55,0.5391,0.5391,0.5452,0.55,0.629,0.5882,0.4,14.5928
+Exp_C_Combined,external_test_180,16075,180,tfidf_logreg,TF-IDF + Logistic Regression,0.4833,0.4849,0.4849,0.5069,0.4833,0.4833,0.5,0.4714,0.2158
+Exp_C_Combined,primary_test_3369,16075,3369,tfidf_logreg,TF-IDF + Logistic Regression,0.8845,0.8874,0.8859,0.8901,0.8881,0.8831,0.9385,0.8404,0.2212
+Exp_C_Combined,external_test_180,16075,180,tfidf_svm,TF-IDF + Linear SVM,0.45,0.4272,0.4272,0.5263,0.45,0.451,0.325,0.5056,0.2272
+Exp_C_Combined,primary_test_3369,16075,3369,tfidf_svm,TF-IDF + Linear SVM,0.8825,0.887,0.8848,0.8965,0.8897,0.8771,0.9446,0.8392,0.2279
+Exp_C_Combined,external_test_180,16075,180,tfidf_nb,TF-IDF + Multinomial Naive Bayes,0.3278,0.1741,0.1741,0.4426,0.3278,0.0,0.0328,0.4895,0.2127
+Exp_C_Combined,primary_test_3369,16075,3369,tfidf_nb,TF-IDF + Multinomial Naive Bayes,0.8744,0.8802,0.8776,0.8997,0.8851,0.8669,0.9431,0.8306,0.2193
+Exp_C_Combined,external_test_180,16075,180,word2vec_lr,Word2Vec + Logistic Regression,0.3222,0.2675,0.2675,0.3424,0.3222,0.1266,0.2439,0.4322,0.0388
+Exp_C_Combined,primary_test_3369,16075,3369,word2vec_lr,Word2Vec + Logistic Regression,0.8504,0.8527,0.8514,0.853,0.8564,0.8507,0.9067,0.8007,0.0361
+Exp_C_Combined,external_test_180,16075,180,fasttext_lr,FastText + Logistic Regression,0.3056,0.2531,0.2531,0.2964,0.3056,0.1758,0.1519,0.4316,0.1263
+Exp_C_Combined,primary_test_3369,16075,3369,fasttext_lr,FastText + Logistic Regression,0.8549,0.8586,0.8559,0.8613,0.863,0.8434,0.918,0.8144,0.0524
+Exp_C_Combined,external_test_180,16075,180,indicbert,IndicBERTv2 (ai4bharat/IndicBERTv2-MLM-only),0.5611,0.5603,0.5603,0.5662,0.5611,0.5954,0.5688,0.5167,15.6277
+Exp_C_Combined,primary_test_3369,16075,3369,indicbert,IndicBERTv2 (ai4bharat/IndicBERTv2-MLM-only),0.9012,0.9038,0.9024,0.9066,0.9039,0.8989,0.9516,0.861,6.5515
+Exp_C_Combined,external_test_180,16075,180,xlmr,XLM-RoBERTa (xlm-roberta-base),0.5889,0.5846,0.5846,0.6016,0.5889,0.625,0.6055,0.5234,22.6307
+Exp_C_Combined,primary_test_3369,16075,3369,xlmr,XLM-RoBERTa (xlm-roberta-base),0.9029,0.9051,0.9042,0.9082,0.906,0.9054,0.9457,0.864,10.3368

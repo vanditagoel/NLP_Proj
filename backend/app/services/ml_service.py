@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
 import time
 from pathlib import Path
@@ -40,6 +41,7 @@ def get_project_overview() -> dict[str, Any]:
     cfg = load_config()
     eval_data = get_evaluation_summary()
     stats = get_dataset_stats()
+    models_list = list_models()
     return {
         "project_title": cfg["project_title"],
         "course_code": cfg["course_code"],
@@ -50,7 +52,8 @@ def get_project_overview() -> dict[str, Any]:
         "best_model_key": eval_data.get("best_model_key"),
         "best_model_name": eval_data.get("best_model_name"),
         "total_samples": stats.get("total_samples", 0) if stats else 0,
-        "trained_models_count": sum(1 for m in list_models() if m["trained"]),
+        "trained_models_count": sum(1 for m in models_list if m["trained"]),
+        "total_models_count": len(models_list),
     }
 
 
@@ -171,7 +174,38 @@ def _format_prob_dict(classes: list[str], probs_row: np.ndarray) -> dict[str, fl
     return out
 
 
-def predict_single(text: str, language: str = "Auto", model_key: str = "tfidf_logreg") -> dict[str, Any]:
+def get_default_model_key() -> str:
+    env_key = os.getenv("DEFAULT_MODEL_KEY", "").strip()
+    if env_key:
+        return env_key
+    final_meta = MODELS_DIR / "final_model" / "selection_meta.json"
+    if final_meta.exists():
+        try:
+            sel_key = json.loads(final_meta.read_text(encoding="utf-8")).get("selected_model_key")
+            if sel_key and ((MODELS_DIR / sel_key / "config.json").exists() or (MODELS_DIR / "final_model" / "config.json").exists()):
+                return str(sel_key)
+        except Exception:
+            pass
+    eval_data = get_evaluation_summary()
+    best_key = eval_data.get("best_model_key")
+    if best_key:
+        if (MODELS_DIR / best_key / "config.json").exists() or (TRAINED_CLASSICAL_DIR / f"{best_key}.joblib").exists():
+            return str(best_key)
+    for m in list_models():
+        if m["trained"]:
+            return str(m["model_key"])
+    return "indicbert"
+
+
+def _resolve_transformer_dir(model_key: str) -> Path:
+    final_dir = MODELS_DIR / "final_model"
+    if model_key == "final_model" and (final_dir / "config.json").exists():
+        return final_dir
+    return MODELS_DIR / model_key
+
+
+def predict_single(text: str, language: str = "Auto", model_key: str | None = None) -> dict[str, Any]:
+    resolved_key = model_key.strip() if model_key and model_key.strip() else get_default_model_key()
     cleaned = clean_text(text)
     if not cleaned:
         raise ValueError("Input text cannot be empty.")
@@ -180,28 +214,28 @@ def predict_single(text: str, language: str = "Auto", model_key: str = "tfidf_lo
     resolved_lang = det_lang if language in ("Auto", "", None) else language
 
     t0 = time.perf_counter()
-    if model_key in CLASSICAL_MODEL_SPECS:
-        pipe = _load_classical_model(model_key)
+    if resolved_key in CLASSICAL_MODEL_SPECS:
+        pipe = _load_classical_model(resolved_key)
         pred = str(pipe.predict([cleaned])[0])
         probs_row = pipe.predict_proba([cleaned])[0]
         classes = [str(c) for c in pipe.classes_]
         prob_map = _format_prob_dict(classes, probs_row)
-        model_name = CLASSICAL_MODEL_SPECS[model_key]["name"]
-    elif model_key in TRANSFORMER_MODEL_SPECS:
-        model_dir = MODELS_DIR / model_key
+        model_name = CLASSICAL_MODEL_SPECS[resolved_key]["name"]
+    elif resolved_key in TRANSFORMER_MODEL_SPECS:
+        model_dir = _resolve_transformer_dir(resolved_key)
         if not (model_dir / "config.json").exists():
             raise FileNotFoundError("Model not trained")
         from ml.models.transformer import predict_with_saved_transformer
         from transformers import AutoConfig
 
-        preds, probs_mat = predict_with_saved_transformer(model_dir, [cleaned])
+        preds, probs_mat = predict_with_saved_transformer(model_dir, [cleaned], use_cache=True)
         pred = preds[0]
         cfg = AutoConfig.from_pretrained(model_dir)
         classes = [str(cfg.id2label[i]) for i in range(len(cfg.id2label))]
         prob_map = _format_prob_dict(classes, probs_mat[0])
-        model_name = TRANSFORMER_MODEL_SPECS[model_key]["name"]
+        model_name = TRANSFORMER_MODEL_SPECS[resolved_key]["name"]
     else:
-        raise ValueError(f"Unknown model key '{model_key}'.")
+        raise ValueError(f"Unknown model key '{resolved_key}'.")
 
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     confidence = round(float(max(prob_map.values()) if prob_map else 0.0), 4)
@@ -212,7 +246,7 @@ def predict_single(text: str, language: str = "Auto", model_key: str = "tfidf_lo
         "detected_language": det_lang,
         "detected_language_code": det_code,
         "selected_language": resolved_lang,
-        "model_key": model_key,
+        "model_key": resolved_key,
         "model_name": model_name,
         "stance": pred,
         "confidence": confidence,
@@ -230,15 +264,15 @@ def predict_batch_texts(texts: list[str], model_key: str) -> list[dict[str, Any]
         probs = pipe.predict_proba(cleaned_list)
         classes = [str(c) for c in pipe.classes_]
         per_row_ms = round(((time.perf_counter() - t0) * 1000.0) / max(1, len(texts)), 2)
-    elif model_key in TRANSFORMER_MODEL_SPECS:
-        model_dir = MODELS_DIR / model_key
+    elif model_key in TRANSFORMER_MODEL_SPECS or model_key == "final_model":
+        model_dir = _resolve_transformer_dir(model_key)
         if not (model_dir / "config.json").exists():
             raise FileNotFoundError("Model not trained")
         from ml.models.transformer import predict_with_saved_transformer
         from transformers import AutoConfig
 
         t0 = time.perf_counter()
-        preds, probs = predict_with_saved_transformer(model_dir, cleaned_list)
+        preds, probs = predict_with_saved_transformer(model_dir, cleaned_list, use_cache=True)
         per_row_ms = round(((time.perf_counter() - t0) * 1000.0) / max(1, len(texts)), 2)
         cfg = AutoConfig.from_pretrained(model_dir)
         classes = [str(cfg.id2label[i]) for i in range(len(cfg.id2label))]

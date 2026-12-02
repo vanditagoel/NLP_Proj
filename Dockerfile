@@ -21,15 +21,16 @@ RUN python3 -m venv /app/.venv \
     && /app/.venv/bin/python -m pip install --no-cache-dir --prefer-binary -r requirements.txt
 
 # Install Node dependencies & build React frontend
-COPY package.json bun.lock* ./
-RUN npm install
+COPY package.json ./
+RUN npm install --legacy-peer-deps
 
 COPY . .
 RUN npm run build
 
-ENV NODE_ENV=production
-ENV PORT=3000
-ENV FASTAPI_PORT=8001
-EXPOSE 3000
+ENV PYTHONUNBUFFERED=1
+ENV PORT=7860
+ENV CORS_ORIGINS=*
+ENV MAX_BATCH_ROWS=1000
+EXPOSE 7860
 
-CMD ["npm", "start"]
+CMD ["/app/.venv/bin/uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "7860"]
