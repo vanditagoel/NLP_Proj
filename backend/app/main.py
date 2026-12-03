@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -11,22 +12,46 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.app.routes.api import router
-from ml.utils import CHARTS_DIR, ROOT_DIR, ensure_directories
+from backend.app.services.ml_service import get_readiness_info
+from ml.models.transformer import ensure_final_model_weights
+from ml.utils import CHARTS_DIR, MODELS_DIR, ROOT_DIR, ensure_directories
 
 ensure_directories()
 
 _raw_origins = os.getenv("CORS_ORIGINS", "*").strip()
-_allow_origins = [o.strip() for o in _raw_origins.split(",") if o.strip()] if _raw_origins else ["*"]
+_allow_origins = (
+    [o.strip().rstrip("/") for o in _raw_origins.split(",") if o.strip()]
+    if _raw_origins
+    else ["*"]
+)
+_allow_origin_regex = os.getenv("CORS_ORIGIN_REGEX", "").strip() or None
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    final_dir = Path(MODELS_DIR) / "final_model"
+    ensure_final_model_weights(final_dir)
+    if os.getenv("PRELOAD_DEFAULT_MODEL", "").strip().lower() in ("1", "true", "yes"):
+        try:
+            from backend.app.services.ml_service import predict_single
+
+            predict_single("Climate change is a serious concern.", language="English")
+        except Exception:
+            pass
+    yield
+
 
 app = FastAPI(
     title="Indic Climate Stance Detection API",
     description="CSET 346: Detecting Stance in Media on Global Warming for Indic Languages",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_allow_origins,
+    allow_origin_regex=_allow_origin_regex,
     allow_credentials=_allow_origins != ["*"],
     allow_methods=["*"],
     allow_headers=["*"],
@@ -35,7 +60,7 @@ app.add_middleware(
 
 @app.get("/health")
 def root_health() -> dict[str, Any]:
-    return {"status": "ok"}
+    return {"status": "ok", **get_readiness_info()}
 
 
 app.include_router(router)

@@ -1,62 +1,130 @@
-# Phase 6 — Deployment Configuration & Verification Report
+# Split Production Deployment Guide (Vercel Frontend + Containerized FastAPI Backend)
 
-**Selected Production Model:** `IndicBERTv2 (ai4bharat/IndicBERTv2-MLM-only)` saved in [`models/final_model/`](../models/final_model/)
-**Backend:** FastAPI (`backend/app/main.py`, `backend/app/routes/api.py`, `backend/app/services/ml_service.py`)
-**Frontend:** React + TypeScript + Vite (`frontend/` built into `dist/` and served directly by FastAPI on `/`)
+**Project:** Detecting Stance in Media on Global Warming for Indic Languages (`CSET346 — Milestone 3`)  
+**Official GitHub Repository:** `https://github.com/vanditagoel/NLP_Proj` (Target Branch: `milestone-3-final`)  
+**Selected Production Model:** `IndicBERTv2 (ai4bharat/IndicBERTv2-MLM-only)` in [`models/final_model/`](../models/final_model) (`model.safetensors` = `1.11 GB` / `1,112,198,276` bytes)
 
 ---
 
-## 1. Environment Variables (`.env.example`)
+## 1. Split Deployment Architecture
 
-| Variable | Default | Purpose |
+| Layer | Platform | What Gets Deployed | Why This Split Is Required |
+|---|---|---|---|
+| **Frontend SPA** | **Vercel** (`Root Directory: .`) | React 19 + TypeScript + Vite bundle (`dist/` + static PNG charts in `dist/charts/`) | Fast global edge CDN for UI assets; `.vercelignore` excludes Python, `.venv/`, `data/`, and all `1.11 GB` weights (`< 5 MB` upload). |
+| **FastAPI Backend** | **Hugging Face Spaces (Docker SDK — Free 16 GB RAM)** *(Recommended)* or **Render Standard / Railway Docker** (`>= 4 GB RAM`) | FastAPI + CPU PyTorch + `ml/` + `models/final_model/` (`Dockerfile`) | PyTorch + `IndicBERTv2` (`1.11 GB` `model.safetensors`) exceeds Vercel's 250 MB serverless limit and Render Free's 512 MB RAM ceiling. |
+
+---
+
+## 2. Hosting the 1.11 GB `model.safetensors` Weights (Without Bloating GitHub)
+
+Standard GitHub rejects files over 100 MB, so `.gitignore` excludes `models/final_model/*.safetensors` (`1.11 GB`), `models/trained/`, and intermediate checkpoints (`models/muril/`, `models/xlmr/`, `models/mbert/`, `models/indicbert/`). Only `config.json`, `tokenizer.json`, `tokenizer_config.json`, `training_meta.json`, and `selection_meta.json` live in ordinary Git commits.
+
+Choose **either** of these verified production weight strategies:
+
+### Strategy A — Automated Remote Pull at Container Startup (`FINAL_MODEL_REPO` / `MODEL_WEIGHTS_URL`) *(Recommended for GitHub-connected Render / Railway / HF)*
+1. Upload the local `models/final_model/` folder (`config.json`, `model.safetensors`, `tokenizer.json`, `tokenizer_config.json`, `selection_meta.json`, `training_meta.json`) to a Hugging Face **Model Repository** (e.g., `vanditagoel/indic-climate-stance-indicbertv2`):
+   ```bash
+   huggingface-cli login
+   huggingface-cli repo create indic-climate-stance-indicbertv2 --type model
+   huggingface-cli upload vanditagoel/indic-climate-stance-indicbertv2 ./models/final_model .
+   ```
+2. Set `FINAL_MODEL_REPO=vanditagoel/indic-climate-stance-indicbertv2` in your backend host's environment variables (`HF_TOKEN` only needed if the model repo is private).
+3. At startup, `backend/app/main.py` calls `ensure_final_model_weights(Path("models/final_model"))`, which skips network download if `model.safetensors` exists locally or downloads cleanly via `huggingface_hub.snapshot_download` otherwise. *(Alternatively, upload `model.safetensors` to a GitHub Release asset or object storage and set `MODEL_WEIGHTS_URL=<https-url>`.)*
+
+### Strategy B — Direct Git LFS Push to Hugging Face Space *(Zero-Config Cold Start)*
+If deploying directly to a Hugging Face Docker Space repository via Git + Git LFS:
+```bash
+git lfs install
+git lfs track "*.safetensors" "*.joblib"
+```
+Push `models/final_model/model.safetensors` directly to the HF Space Git remote (`models/final_model/` will load locally on boot with zero runtime weight download).
+
+---
+
+## 3. Environment Variable Templates
+
+### 3.1 Frontend Environment Variables (`.env.frontend.example` -> Vercel)
+| Variable | Value in Production (Vercel) | Purpose |
 |---|---|---|
-| `HF_TOKEN` | *(empty)* | Optional Hugging Face Hub token (only needed to push/deploy to Hugging Face Spaces or pull private repos) |
-| `DEFAULT_MODEL_KEY` | `indicbert` | Default model key used when `model_key` is omitted in `POST /api/predict` or `POST /api/predict/batch` |
-| `CORS_ORIGINS` | `*` | Comma-separated allowed CORS origins (`*` for open public access) |
-| `MAX_BATCH_ROWS` | `1000` | Maximum CSV rows accepted per `POST /api/predict/batch` upload |
-| `PORT` | `7860` (Docker) / `8001` (local) | HTTP bind port for Uvicorn / Hugging Face Spaces Docker SDK |
+| `VITE_API_BASE_URL` | `https://<your-backend-domain>` *(no trailing slash)* | Target FastAPI URL used by `frontend/src/services/api.ts` for all `/api/*` requests |
+| `VITE_CHARTS_BASE_URL` | *(leave empty)* | Uses static charts copied into `dist/charts/` by `npm run vercel-build` |
+
+### 3.2 Backend Environment Variables (`.env.backend.example` -> HF Spaces / Render / Railway)
+| Variable | Recommended Production Value | Purpose |
+|---|---|---|
+| `DEFAULT_MODEL_KEY` | `indicbert` | Resolves automatically to `models/final_model/` via `selection_meta.json` |
+| `FINAL_MODEL_REPO` | `<hf-user>/indic-climate-stance-indicbertv2` | Auto-downloads `model.safetensors` if missing locally *(unless using Git LFS)* |
+| `MODEL_WEIGHTS_URL` | *(optional fallback)* | Direct HTTPS URL to `model.safetensors` if not using `FINAL_MODEL_REPO` |
+| `HF_TOKEN` | *(secret; only if private)* | Hugging Face read token for private `FINAL_MODEL_REPO` |
+| `CORS_ORIGINS` | `https://<your-app>.vercel.app` | Comma-separated allowed Vercel production origin(s) (trailing slashes stripped automatically) |
+| `CORS_ORIGIN_REGEX` | `https://.*\.vercel\.app` | Permits dynamic Vercel Preview deployment URLs safely |
+| `MAX_BATCH_ROWS` | `1000` | Row limit per `POST /api/predict/batch` CSV upload |
+| `PRELOAD_DEFAULT_MODEL` | `true` *(optional, warms RAM on boot)* | Loads `IndicBERTv2` weights during ASGI startup so the first user request is fast (~22–60 ms) |
+| `PORT` | `7860` | Listen port injected by HF Spaces / Render (`8001` locally) |
 
 ---
 
-## 2. Implemented & Verified API Endpoints
+## 4. Step-by-Step Deployment Procedure
 
-- `GET /` — Serves the built Vite React SPA (`dist/index.html`) when built, or JSON service metadata otherwise.
-- `GET /health` & `GET /api/health` — Returns `{"status": "ok"}` (HTTP `200`).
-- `GET /api/project` — Returns project metadata, trained model count (`9 / 9`), and dataset summary (`22,202` rows).
-- `GET /api/models` — Lists all 9 models with real `trained: true` status and evaluated metrics.
-- `POST /api/predict` — Classifies single Hindi, Bengali, or English comments (`Favour` / `Against` / `None`), returning `stance`, `confidence`, `probabilities`, `detected_language`, `model_key`, and `processing_time_ms`. Rejects empty/whitespace text (`422`/`400`) and unknown model keys (`400`).
-- `POST /api/predict/compare` — Compares predictions across all trained models with agreement summary.
-- `POST /api/predict/batch` — Accepts CSV uploads (`multipart/form-data`, up to `MAX_BATCH_ROWS=1000`), returning JSON counts + rows or downloadable UTF-8 CSV (`return_csv=true`).
+### Step 1: Sync Approved Changes to GitHub `milestone-3-final`
+> **Repository Note:** Commit and push strictly to `https://github.com/vanditagoel/NLP_Proj` branch `milestone-3-final` (never commit `.env` or secrets, never commit `model.safetensors` to ordinary Git, and never push directly to `main`).
+
+### Step 2: Deploy the Backend First (to Obtain Backend URL)
+1. **Option 1 (Free 16 GB RAM): Hugging Face Spaces (`Docker SDK`)**
+   - Create a Space at `https://huggingface.co/new-space` with **SDK = Docker** and **CPU Basic (16 GB RAM, Free)**.
+   - Include Space YAML frontmatter in `README.md` (`sdk: docker`, `app_port: 7860`).
+   - Push the `milestone-3-final` codebase + either upload `models/final_model` via **Strategy A** (`FINAL_MODEL_REPO`) or **Strategy B** (`git lfs`).
+   - Set Space **Variables**: `DEFAULT_MODEL_KEY=indicbert`, `CORS_ORIGINS=http://localhost:5173` *(updated in Step 4 after Vercel URL exists)*, `CORS_ORIGIN_REGEX=https://.*\.vercel\.app`, `PRELOAD_DEFAULT_MODEL=true`.
+   - Record your live backend URL: e.g., `https://<username>-<space-name>.hf.space`.
+2. **Option 2 (Paid >= 4 GB RAM): Render (`render.yaml` Docker Blueprint) or Railway**
+   - Connect `https://github.com/vanditagoel/NLP_Proj` (branch `milestone-3-final`).
+   - Choose Docker runtime pointing to `./Dockerfile` and plan with **>= 4 GB RAM** (`render.yaml` configures `healthCheckPath: /health`).
+   - Set `FINAL_MODEL_REPO` (Strategy A) + CORS variables.
+
+### Step 3: Deploy the Frontend on Vercel
+1. Open Vercel Dashboard -> **Add New Project** -> Import `vanditagoel/NLP_Proj`.
+2. Select Production Branch: **`milestone-3-final`**.
+3. Configure Build Settings *(automatically matched by `vercel.json`)*:
+   - **Root Directory:** `.`
+   - **Framework Preset:** `Vite`
+   - **Install Command:** `npm install --legacy-peer-deps`
+   - **Build Command:** `npm run vercel-build`
+   - **Output Directory:** `dist`
+4. Under **Environment Variables**, add:
+   - `VITE_API_BASE_URL` = `https://<your-live-backend-url>` *(no trailing slash)*
+5. Click **Deploy** and note your Vercel URL: e.g., `https://nlp-proj.vercel.app`.
+
+### Step 4: Finalize CORS & Run Live End-to-End Verification
+1. Return to your backend dashboard (**HF Spaces Variables** / **Render Env Vars**) and set:
+   - `CORS_ORIGINS=https://<your-vercel-domain>.vercel.app,http://localhost:5173`
+   - `CORS_ORIGIN_REGEX=https://.*\.vercel\.app`
+2. Restart the backend container so updated CORS headers apply, then verify both endpoints and actual predictions:
+   ```bash
+   # 1. Health & readiness verification (must return final_model_ready: true)
+   curl -s https://<your-backend-url>/health
+
+   # 2. CORS preflight from Vercel origin
+   curl -i -X OPTIONS https://<your-backend-url>/api/predict \
+     -H "Origin: https://<your-vercel-domain>.vercel.app" \
+     -H "Access-Control-Request-Method: POST"
+
+   # 3. Hindi prediction test
+   curl -s -X POST https://<your-backend-url>/api/predict \
+     -H "Content-Type: application/json" \
+     -d '{"text": "जलवायु परिवर्तन एक गंभीर संकट है और हमें सौर ऊर्जा अपनानी चाहिए।", "language": "Auto"}'
+
+   # 4. Bengali prediction test
+   curl -s -X POST https://<your-backend-url>/api/predict \
+     -H "Content-Type: application/json" \
+     -d '{"text": "জলবায়ু পরিবর্তনের ফলে সমুদ্রের জলস্তর দ্রুত বাড়ছে।", "language": "Auto"}'
+   ```
+3. Open `https://<your-vercel-domain>.vercel.app` in the browser and verify **Home**, **Model Testing** (Hindi/Bengali/English + CSV batch upload/download), **Models** (charts & matrices), and **Dataset** tabs all load with zero console/CORS errors.
 
 ---
 
-## 3. Local End-to-End HTTP Verification (Unseen Comments)
+## 5. Identified Deployment Blockers & Remaining Manual Actions
 
-Verified live against `uvicorn backend.app.main:app` serving the built React frontend + `models/final_model` (`indicbert`):
-
-- `GET /` -> `200 text/html; charset=utf-8` (`1,506` bytes)
-- `GET /health` -> `200 {"status": "ok"}`
-- `GET /api/health` -> `200 {"status": "ok"}`
-- `OPTIONS /api/predict` CORS -> `200`, `access-control-allow-origin: *`
-- Unseen Hindi (`Favour`): `"बढ़ते तापमान और ग्लेशियर पिघलने को रोकने के लिए हमें सौर ऊर्जा पर तुरंत ध्यान देना चाहिए।"` → `indicbert`, `Hindi`, **`Favour`** (confidence `0.9996`)
-- Unseen Bengali (`Favour`): `"জলবায়ু পরিবর্তনের ফলে বাংলাদেশের উপকূলীয় অঞ্চলে সমুদ্রের জলস্তর দ্রুত বাড়ছে, অবিলম্বে পদক্ষেপ জরুরি।"` → `indicbert`, `Bengali`, **`Favour`** (confidence `0.9997`)
-- Unseen English (`Against`): `"Global warming theories are exaggerated by politicians to impose higher fuel taxes on citizens."` → `indicbert`, `English`, **`Against`** (confidence `0.9997`)
-- Unseen Bengali (`None`): `"আগামীকাল ঢাকা শহরে আকাশ আংশিক মেঘলা থাকতে পারে এবং হালকা বৃষ্টির সম্ভাবনা রয়েছে।"` → `indicbert`, `Bengali`, **`None`** (confidence `0.9347`)
-- Empty / Whitespace / Unknown model -> HTTP `422` / `400` / `400`
-
----
-
-## 4. Free-Tier Public Hosting Configuration (Hugging Face Spaces Docker SDK)
-
-[`Dockerfile`](file:///Users/yaditiarora/.gemini/antigravity/scratch/NLP_Proj-main/Dockerfile) is configured for **Hugging Face Spaces (Docker SDK, free CPU Basic tier — 16 GB RAM, port `7860`)**:
-- Installs CPU PyTorch + Python dependencies in `/app/.venv`.
-- Installs Node dependencies and builds the React + Vite UI (`npm run build` → `dist/`).
-- Launches `/app/.venv/bin/uvicorn backend.app.main:app --host 0.0.0.0 --port 7860` serving both the UI and FastAPI API from `models/final_model/`.
-
-### Deployment Status & Manual Step Required
-- **Local Verification:** Complete and passing.
-- **Public URL Deployment:** **Not yet pushed to a live public Hugging Face Space** because no Hugging Face authentication token (`HF_TOKEN` / `huggingface-cli` login) is configured in this environment.
-- **To deploy to Hugging Face Spaces (free tier):**
-  1. Create a new Space on https://huggingface.co/new-space with **SDK = Docker** and **CPU basic (16GB RAM, Free)**.
-  2. Add a YAML frontmatter block (`sdk: docker`, `app_port: 7860`) to the Space's `README.md`, and push this repository (including `models/final_model/` via Git LFS for `*.safetensors`) using your `HF_TOKEN`.
-  3. Once built, verify the public URL via `GET https://<your-space>.hf.space/health` and `POST https://<your-space>.hf.space/api/predict`.
+1. **Missing Git Metadata in Current Local Folder:** Workspace `NLP_Proj-main` is an unzipped archive (no `.git`); push cleanly through a local clone of `vanditagoel/NLP_Proj` checked out on `milestone-3-final`.
+2. **No Credentials / Hosting Secrets Present Locally:** Vercel account linkage, Hugging Face Hub / Spaces write token (`HF_TOKEN`), and Render/Railway tokens must be supplied manually by the maintainer inside the respective hosting dashboards.
+3. **Public Weight Upload Required for Non-LFS Hosts:** `models/final_model/model.safetensors` (`1.11 GB`) must be uploaded once to Hugging Face Hub (`FINAL_MODEL_REPO`) or pushed via Git LFS to Hugging Face Spaces before cold containers can run `indicbert` inference.
+4. **Live Public Verification Status:** Local backend startup, CORS preflight, Hindi/Bengali/English predictions, CSV batch processing, `npm run lint`, `npm run vercel-build`, and `pytest` are verified; **live public URL deployment remains pending** completion of the manual Vercel & backend dashboard steps above.

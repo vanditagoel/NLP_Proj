@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import gc
 import json
+import os
+import threading
 import time
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -248,6 +251,50 @@ def train_transformer_model(
 
 
 _MODEL_CACHE: dict[str, tuple[Any, Any]] = {}
+_WEIGHT_DOWNLOAD_LOCK = threading.Lock()
+_WEIGHT_FILES = ("model.safetensors", "pytorch_model.bin", "model.safetensors.index.json")
+
+
+def has_transformer_weights(model_dir: Path) -> bool:
+    """Return True only when config.json and serialized weight files exist on disk."""
+    if not (model_dir / "config.json").exists():
+        return False
+    return any((model_dir / fname).exists() for fname in _WEIGHT_FILES)
+
+
+def ensure_final_model_weights(model_dir: Path) -> bool:
+    """Download final_model weights from FINAL_MODEL_REPO (HF Hub) or MODEL_WEIGHTS_URL if absent."""
+    if has_transformer_weights(model_dir):
+        return True
+
+    hf_repo = os.getenv("FINAL_MODEL_REPO", "").strip()
+    weights_url = os.getenv("MODEL_WEIGHTS_URL", "").strip()
+    if not hf_repo and not weights_url:
+        return False
+
+    with _WEIGHT_DOWNLOAD_LOCK:
+        if has_transformer_weights(model_dir):
+            return True
+        model_dir.mkdir(parents=True, exist_ok=True)
+        if hf_repo:
+            from huggingface_hub import snapshot_download
+
+            token = os.getenv("HF_TOKEN", "").strip() or None
+            snapshot_download(
+                repo_id=hf_repo,
+                local_dir=str(model_dir),
+                token=token,
+            )
+        elif weights_url:
+            dest = model_dir / "model.safetensors"
+            tmp_dest = model_dir / "model.safetensors.part"
+            req = urllib.request.Request(weights_url, headers={"User-Agent": "IndicClimateAI/1.0"})
+            with urllib.request.urlopen(req, timeout=600) as resp, open(tmp_dest, "wb") as out:
+                while chunk := resp.read(1024 * 1024):
+                    out.write(chunk)
+            tmp_dest.replace(dest)
+
+    return has_transformer_weights(model_dir)
 
 
 def predict_with_saved_transformer(
@@ -257,8 +304,8 @@ def predict_with_saved_transformer(
     batch_size: int = 16,
     use_cache: bool = False,
 ) -> tuple[list[str], np.ndarray]:
-    if not (model_dir / "config.json").exists():
-        raise FileNotFoundError(f"Model not trained at {model_dir}")
+    if not has_transformer_weights(model_dir):
+        raise FileNotFoundError(f"Model weights not found at {model_dir}")
 
     device = _get_device()
     cache_key = str(model_dir.resolve())

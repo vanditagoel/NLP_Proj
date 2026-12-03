@@ -80,8 +80,8 @@ def list_models() -> list[dict[str, Any]]:
         )
 
     for key, spec in TRANSFORMER_MODEL_SPECS.items():
-        model_dir = MODELS_DIR / key
-        trained = (model_dir / "config.json").exists()
+        model_dir = _resolve_transformer_dir(key)
+        trained = _has_transformer_weights(model_dir)
         m_metrics = metrics_by_key.get(key)
         models.append(
             {
@@ -174,34 +174,84 @@ def _format_prob_dict(classes: list[str], probs_row: np.ndarray) -> dict[str, fl
     return out
 
 
-def get_default_model_key() -> str:
-    env_key = os.getenv("DEFAULT_MODEL_KEY", "").strip()
-    if env_key:
-        return env_key
+_WEIGHT_FILE_NAMES = ("model.safetensors", "pytorch_model.bin", "model.safetensors.index.json")
+
+
+def _has_transformer_weights(model_dir: Path) -> bool:
+    if not (model_dir / "config.json").exists():
+        return False
+    return any((model_dir / fname).exists() for fname in _WEIGHT_FILE_NAMES)
+
+
+def _get_final_selected_key() -> str | None:
     final_meta = MODELS_DIR / "final_model" / "selection_meta.json"
     if final_meta.exists():
         try:
             sel_key = json.loads(final_meta.read_text(encoding="utf-8")).get("selected_model_key")
-            if sel_key and ((MODELS_DIR / sel_key / "config.json").exists() or (MODELS_DIR / "final_model" / "config.json").exists()):
+            if sel_key:
                 return str(sel_key)
         except Exception:
             pass
+    return "indicbert" if (MODELS_DIR / "final_model" / "config.json").exists() else None
+
+
+def get_default_model_key() -> str:
+    env_key = os.getenv("DEFAULT_MODEL_KEY", "").strip()
+    if env_key:
+        return env_key
+    sel_key = _get_final_selected_key()
+    final_dir = MODELS_DIR / "final_model"
+    if sel_key and (_has_transformer_weights(MODELS_DIR / sel_key) or _has_transformer_weights(final_dir)):
+        return str(sel_key)
     eval_data = get_evaluation_summary()
     best_key = eval_data.get("best_model_key")
     if best_key:
-        if (MODELS_DIR / best_key / "config.json").exists() or (TRAINED_CLASSICAL_DIR / f"{best_key}.joblib").exists():
+        if _has_transformer_weights(MODELS_DIR / best_key) or (TRAINED_CLASSICAL_DIR / f"{best_key}.joblib").exists():
             return str(best_key)
     for m in list_models():
         if m["trained"]:
             return str(m["model_key"])
-    return "indicbert"
+    return sel_key or "indicbert"
 
 
 def _resolve_transformer_dir(model_key: str) -> Path:
+    specific_dir = MODELS_DIR / model_key
+    if _has_transformer_weights(specific_dir):
+        return specific_dir
+
     final_dir = MODELS_DIR / "final_model"
-    if model_key == "final_model" and (final_dir / "config.json").exists():
-        return final_dir
-    return MODELS_DIR / model_key
+    selected_key = _get_final_selected_key()
+    if model_key == "final_model" or (selected_key and model_key == selected_key):
+        if not _has_transformer_weights(final_dir) and (
+            os.getenv("FINAL_MODEL_REPO", "").strip() or os.getenv("MODEL_WEIGHTS_URL", "").strip()
+        ):
+            try:
+                from ml.models.transformer import ensure_final_model_weights
+
+                ensure_final_model_weights(final_dir)
+            except Exception:
+                pass
+        if (final_dir / "config.json").exists():
+            return final_dir
+    return specific_dir
+
+
+def get_readiness_info() -> dict[str, Any]:
+    """Return deployment health/readiness metadata including final_model weights status."""
+    final_dir = MODELS_DIR / "final_model"
+    weights_path = next((final_dir / name for name in _WEIGHT_FILE_NAMES if (final_dir / name).exists()), None)
+    weights_size_mb = round(weights_path.stat().st_size / (1024 * 1024), 2) if weights_path else 0.0
+    final_ready = _has_transformer_weights(final_dir)
+    return {
+        "default_model_key": get_default_model_key(),
+        "final_model_dir": str(final_dir),
+        "final_model_ready": final_ready,
+        "weights_file": weights_path.name if weights_path else None,
+        "weights_size_mb": weights_size_mb,
+        "remote_weights_configured": bool(
+            os.getenv("FINAL_MODEL_REPO", "").strip() or os.getenv("MODEL_WEIGHTS_URL", "").strip()
+        ),
+    }
 
 
 def predict_single(text: str, language: str = "Auto", model_key: str | None = None) -> dict[str, Any]:
@@ -221,9 +271,9 @@ def predict_single(text: str, language: str = "Auto", model_key: str | None = No
         classes = [str(c) for c in pipe.classes_]
         prob_map = _format_prob_dict(classes, probs_row)
         model_name = CLASSICAL_MODEL_SPECS[resolved_key]["name"]
-    elif resolved_key in TRANSFORMER_MODEL_SPECS:
+    elif resolved_key in TRANSFORMER_MODEL_SPECS or resolved_key == "final_model":
         model_dir = _resolve_transformer_dir(resolved_key)
-        if not (model_dir / "config.json").exists():
+        if not _has_transformer_weights(model_dir):
             raise FileNotFoundError("Model not trained")
         from ml.models.transformer import predict_with_saved_transformer
         from transformers import AutoConfig
@@ -233,7 +283,7 @@ def predict_single(text: str, language: str = "Auto", model_key: str | None = No
         cfg = AutoConfig.from_pretrained(model_dir)
         classes = [str(cfg.id2label[i]) for i in range(len(cfg.id2label))]
         prob_map = _format_prob_dict(classes, probs_mat[0])
-        model_name = TRANSFORMER_MODEL_SPECS[resolved_key]["name"]
+        model_name = TRANSFORMER_MODEL_SPECS.get(resolved_key, {}).get("name", "IndicBERTv2 Final Model")
     else:
         raise ValueError(f"Unknown model key '{resolved_key}'.")
 
@@ -266,7 +316,7 @@ def predict_batch_texts(texts: list[str], model_key: str) -> list[dict[str, Any]
         per_row_ms = round(((time.perf_counter() - t0) * 1000.0) / max(1, len(texts)), 2)
     elif model_key in TRANSFORMER_MODEL_SPECS or model_key == "final_model":
         model_dir = _resolve_transformer_dir(model_key)
-        if not (model_dir / "config.json").exists():
+        if not _has_transformer_weights(model_dir):
             raise FileNotFoundError("Model not trained")
         from ml.models.transformer import predict_with_saved_transformer
         from transformers import AutoConfig

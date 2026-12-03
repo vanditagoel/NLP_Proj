@@ -9,8 +9,24 @@ import type {
   RegisteredModel,
 } from '../types';
 
+const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '';
+const RAW_CHARTS_BASE = (import.meta.env.VITE_CHARTS_BASE_URL as string | undefined) || '';
+
+export const API_BASE_URL = RAW_API_BASE.trim().replace(/\/+$/, '');
+export const CHARTS_BASE_URL = RAW_CHARTS_BASE.trim().replace(/\/+$/, '');
+
+export function apiUrl(path: string): string {
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `${API_BASE_URL}${normalized}`;
+}
+
+export function chartUrl(path: string): string {
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `${CHARTS_BASE_URL}${normalized}`;
+}
+
 async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
+  const res = await fetch(apiUrl(url), init);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error((data as { detail?: string; error?: string }).detail || (data as { error?: string }).error || `Request failed (${res.status})`);
@@ -19,6 +35,7 @@ async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  getHealth: () => apiJson<{ status: string; final_model_ready?: boolean }>('/api/health'),
   getProject: () => apiJson<ProjectOverview>('/api/project'),
   getModels: () => apiJson<{ models: RegisteredModel[] }>('/api/models'),
   getEvaluation: () => apiJson<EvaluationSummary>('/api/evaluation'),
@@ -57,7 +74,7 @@ export const api = {
     fd.append('text_column', textColumn);
     fd.append('model_keys', modelKeys.join(','));
     fd.append('return_csv', 'true');
-    const res = await fetch('/api/predict/batch', { method: 'POST', body: fd });
+    const res = await fetch(apiUrl('/api/predict/batch'), { method: 'POST', body: fd });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error((err as { detail?: string }).detail || 'Batch CSV download failed');

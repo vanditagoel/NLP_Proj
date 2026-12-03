@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { api } from '../services/api';
+import { api, chartUrl } from '../services/api';
 import type { DatasetSample, DatasetStats } from '../types';
 
 export function DatasetPage({ stats }: { stats: DatasetStats | null }) {
@@ -103,16 +103,16 @@ export function DatasetPage({ stats }: { stats: DatasetStats | null }) {
 
       <section className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <img src="/charts/class_distribution.png" alt="Class Distribution" className="w-full rounded-lg" />
+          <img src={chartUrl('/charts/class_distribution.png')} alt="Class Distribution" className="w-full rounded-lg" />
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <img src="/charts/language_distribution.png" alt="Language Distribution" className="w-full rounded-lg" />
+          <img src={chartUrl('/charts/language_distribution.png')} alt="Language Distribution" className="w-full rounded-lg" />
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <img src="/charts/language_x_class_distribution.png" alt="Language by Class" className="w-full rounded-lg" />
+          <img src={chartUrl('/charts/language_x_class_distribution.png')} alt="Language by Class" className="w-full rounded-lg" />
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <img src="/charts/text_length_distribution.png" alt="Text Length Distribution" className="w-full rounded-lg" />
+          <img src={chartUrl('/charts/text_length_distribution.png')} alt="Text Length Distribution" className="w-full rounded-lg" />
         </div>
       </section>
 

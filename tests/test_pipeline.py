@@ -213,3 +213,25 @@ def test_prediction_and_validation_scripts(tmp_path: Path):
     assert report["valid"] is True
     assert report["row_count"] == 10
     assert report["detected_language_distribution"] == {"Bengali": 5, "Hindi": 5}
+
+
+def test_final_model_fallback_resolution(tmp_path: Path, monkeypatch):
+    import json
+    from backend.app.services import ml_service
+
+    fake_models = tmp_path / "models"
+    final_dir = fake_models / "final_model"
+    final_dir.mkdir(parents=True)
+    (final_dir / "config.json").write_text("{}", encoding="utf-8")
+    (final_dir / "model.safetensors").write_bytes(b"stub-weights")
+    (final_dir / "selection_meta.json").write_text(
+        json.dumps({"selected_model_key": "indicbert"}),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(ml_service, "MODELS_DIR", fake_models)
+    assert ml_service.get_default_model_key() == "indicbert"
+    assert ml_service._resolve_transformer_dir("indicbert") == final_dir
+    readiness = ml_service.get_readiness_info()
+    assert readiness["final_model_ready"] is True
+    assert readiness["weights_file"] == "model.safetensors"

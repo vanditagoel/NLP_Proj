@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Award, CheckCircle2, Clock, Grid3X3, Image as ImageIcon, Loader2, Play } from 'lucide-react';
-import { api } from '../services/api';
+import { api, chartUrl } from '../services/api';
 import type { EvaluationSummary, RegisteredModel } from '../types';
 
 interface ModelsPageProps {
@@ -216,7 +216,7 @@ export function ModelsPage({ models, evaluation, onRefresh }: ModelsPageProps) {
                   {cmViewMode === 'png' ? (
                     <div className="mt-3 overflow-hidden rounded-lg border border-slate-200 bg-white">
                       <img
-                        src={`/charts/cm_${em.model_key}.png`}
+                        src={chartUrl(`/charts/cm_${em.model_key}.png`)}
                         alt={`Confusion Matrix — ${em.model_name}`}
                         className="w-full"
                       />
@@ -366,12 +366,12 @@ export function ModelsPage({ models, evaluation, onRefresh }: ModelsPageProps) {
           <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6">
             <h2 className="text-base font-bold text-slate-900">Benchmark Visualizations</h2>
             <img
-              src="/charts/model_comparison.png"
+              src={chartUrl('/charts/model_comparison.png')}
               alt="Model Performance Comparison Chart"
               className="w-full rounded-lg border border-slate-200"
             />
             <img
-              src="/charts/language_f1_comparison.png"
+              src={chartUrl('/charts/language_f1_comparison.png')}
               alt="Language-wise Macro F1 Comparison"
               className="w-full rounded-lg border border-slate-200"
             />

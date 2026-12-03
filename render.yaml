@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: indic-climate-stance-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    # NOTE: 1.11 GB model.safetensors + PyTorch CPU inference requires >= 2-4 GB RAM.
+    # Render Free tier (512 MB RAM) will OOM when loading IndicBERTv2; use Standard (>= 4 GB RAM)
+    # or deploy for free on Hugging Face Spaces Docker SDK (CPU Basic: 16 GB RAM Free).
+    plan: standard
+    envVars:
+      - key: DEFAULT_MODEL_KEY
+        value: indicbert
+      - key: MAX_BATCH_ROWS
+        value: "1000"
+      - key: PORT
+        value: "7860"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: CORS_ORIGIN_REGEX
+        value: "https://.*\\.vercel\\.app"
+      - key: FINAL_MODEL_REPO
+        sync: false
+      - key: MODEL_WEIGHTS_URL
+        sync: false
+      - key: HF_TOKEN
+        sync: false

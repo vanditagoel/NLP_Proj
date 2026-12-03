@@ -1,0 +1,26 @@
+# Exclude Python backend, virtualenvs, large ML datasets, reports, and 1.11 GB weights from Vercel frontend uploads
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+dist/
+models/
+data/
+backend/
+ml/
+scripts/
+tests/
+docs/
+documentation/
+reports/
+api/
+*.safetensors
+*.bin
+*.pt
+*.joblib
+*.parquet
+*.zip
+.env
+.env.*
+!.env.frontend.example

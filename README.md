@@ -165,16 +165,19 @@ npm run build
 
 ---
 
-## Deployment (Hugging Face Spaces — Free Docker SDK)
+## Deployment (Vercel Frontend + Separate FastAPI Container Backend)
 
-`Dockerfile` packages Python `.venv` (CPU PyTorch + FastAPI), builds the Vite React SPA (`dist/`), and runs Uvicorn on port `7860`:
+The project uses a split deployment architecture so the `1.11 GB` PyTorch checkpoint (`models/final_model/model.safetensors`) never enters Vercel serverless limits or ordinary GitHub commits:
+
+- **Frontend (Vercel):** Set **Root Directory = `.`**, **Build Command = `npm run vercel-build`**, **Install Command = `npm install --legacy-peer-deps`**, **Output Directory = `dist`**, and set `VITE_API_BASE_URL` to your deployed backend URL (see `.env.frontend.example` and `vercel.json`).
+- **Backend (Hugging Face Spaces Free 16 GB RAM Docker SDK or Render Standard / Railway):** Built from `Dockerfile` serving Uvicorn on `$PORT` (`7860` default). When deploying from GitHub without Git LFS, set `FINAL_MODEL_REPO` (or `MODEL_WEIGHTS_URL`) so `scripts/download_model.py` / FastAPI startup fetches `model.safetensors` cleanly into `models/final_model/` (see `.env.backend.example`).
 
 ```bash
 docker build -t indic-climate-stance .
-docker run -p 7860:7860 -e DEFAULT_MODEL_KEY=indicbert indic-climate-stance
+docker run -p 7860:7860 -e DEFAULT_MODEL_KEY=indicbert -e CORS_ORIGINS=https://your-app.vercel.app indic-climate-stance
 ```
 
-See [`reports/deployment_guide.md`](reports/deployment_guide.md) for full Hugging Face Spaces deployment steps and environment variable documentation.
+See [`reports/deployment_guide.md`](reports/deployment_guide.md) for the complete step-by-step Vercel + backend checklist, 1.11 GB weight hosting options, and verification commands.
 
 ---
 

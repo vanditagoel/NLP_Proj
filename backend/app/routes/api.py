@@ -16,6 +16,7 @@ from backend.app.services.ml_service import (
     get_default_model_key,
     get_evaluation_summary,
     get_project_overview,
+    get_readiness_info,
     get_training_status,
     list_models,
     predict_batch_texts,
@@ -46,7 +47,7 @@ class TrainRequest(BaseModel):
 
 @router.get("/health")
 def health() -> dict[str, Any]:
-    return {"status": "ok"}
+    return {"status": "ok", **get_readiness_info()}
 
 
 @router.get("/project")
