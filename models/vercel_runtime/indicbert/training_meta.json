@@ -1,0 +1,26 @@
+{
+  "model_key": "indicbert",
+  "hf_id": "ai4bharat/IndicBERTv2-MLM-only",
+  "vocab_size": 7773,
+  "train_samples": 15535,
+  "val_samples": 3298,
+  "best_val_macro_f1": 0.8861,
+  "training_seconds": 113.54,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.3957,
+      "val_macro_f1": 0.8861
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.2149,
+      "val_macro_f1": 0.879
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.1515,
+      "val_macro_f1": 0.8726
+    }
+  ]
+}

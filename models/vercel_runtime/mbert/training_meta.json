@@ -1,0 +1,26 @@
+{
+  "model_key": "mbert",
+  "hf_id": "bert-base-multilingual-cased",
+  "vocab_size": 8318,
+  "train_samples": 15535,
+  "val_samples": 3298,
+  "best_val_macro_f1": 0.8635,
+  "training_seconds": 249.15,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.4586,
+      "val_macro_f1": 0.8635
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.2483,
+      "val_macro_f1": 0.8624
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.1651,
+      "val_macro_f1": 0.8604
+    }
+  ]
+}

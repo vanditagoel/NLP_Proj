@@ -1,0 +1,26 @@
+{
+  "model_key": "muril",
+  "hf_id": "google/muril-base-cased",
+  "vocab_size": 8482,
+  "train_samples": 15535,
+  "val_samples": 3298,
+  "best_val_macro_f1": 0.884,
+  "training_seconds": 239.58,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.3697,
+      "val_macro_f1": 0.8808
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.208,
+      "val_macro_f1": 0.884
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.1359,
+      "val_macro_f1": 0.8751
+    }
+  ]
+}

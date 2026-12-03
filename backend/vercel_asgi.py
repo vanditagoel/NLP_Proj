@@ -1,4 +1,4 @@
-"""Vercel Serverless ASGI entrypoint exposing the FastAPI application."""
+"""ASGI entrypoint exposing the FastAPI application for Python/container hosts."""
 from __future__ import annotations
 
 import sys

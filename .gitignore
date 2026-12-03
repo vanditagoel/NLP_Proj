@@ -24,6 +24,7 @@ __pycache__/
 
 # Large raw datasets & binary model weights (>50-100 MB GitHub limit)
 data/raw/*.parquet
+models/_hf_vocabs/
 models/trained/
 models/muril/
 models/mbert/

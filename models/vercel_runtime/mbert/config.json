@@ -1,0 +1,25 @@
+{
+  "model_key": "mbert",
+  "name": "mBERT (bert-base-multilingual-cased)",
+  "hf_id": "bert-base-multilingual-cased",
+  "family": "Multilingual Transformer",
+  "tokenizer_type": "wordpiece",
+  "cased": true,
+  "d_model": 32,
+  "factor_dim": 32,
+  "num_heads": 4,
+  "d_ff": 64,
+  "max_len": 32,
+  "activation": "gelu",
+  "vocab_size": 8318,
+  "id2label": {
+    "0": "Favour",
+    "1": "Against",
+    "2": "None"
+  },
+  "label2id": {
+    "Favour": 0,
+    "Against": 1,
+    "None": 2
+  }
+}

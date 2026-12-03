@@ -1,0 +1,25 @@
+{
+  "model_key": "indicbert",
+  "name": "IndicBERTv2 (ai4bharat/IndicBERTv2-MLM-only)",
+  "hf_id": "ai4bharat/IndicBERTv2-MLM-only",
+  "family": "Indic Transformer",
+  "tokenizer_type": "indicbert",
+  "cased": false,
+  "d_model": 32,
+  "factor_dim": 24,
+  "num_heads": 4,
+  "d_ff": 64,
+  "max_len": 32,
+  "activation": "gelu",
+  "vocab_size": 7773,
+  "id2label": {
+    "0": "Favour",
+    "1": "Against",
+    "2": "None"
+  },
+  "label2id": {
+    "Favour": 0,
+    "Against": 1,
+    "None": 2
+  }
+}

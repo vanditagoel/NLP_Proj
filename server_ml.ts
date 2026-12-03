@@ -24,6 +24,7 @@ const CONFIG_PATH = path.join(ROOT_DIR, 'configs', 'default_config.json');
 const PROCESSED_CSV_PATH = path.join(ROOT_DIR, 'data', 'processed', 'climate_stance_dataset.csv');
 const SPLITS_DIR = path.join(ROOT_DIR, 'data', 'splits');
 const MODELS_DIR = path.join(ROOT_DIR, 'models');
+const VERCEL_MODELS_DIR = path.join(MODELS_DIR, 'vercel_runtime');
 const HF_VOCAB_CACHE_DIR = path.join(MODELS_DIR, '_hf_vocabs');
 const METRICS_DIR = path.join(ROOT_DIR, 'results', 'metrics');
 export const CHARTS_DIR = path.join(ROOT_DIR, 'results', 'charts');
@@ -278,12 +279,24 @@ export const trainStatus = {
   finished_at: null as number | null,
 };
 
+function resolveModelDir(modelKey: string): string | null {
+  const candidates = [
+    path.join(MODELS_DIR, modelKey),
+    path.join(VERCEL_MODELS_DIR, modelKey),
+  ];
+  for (const dir of candidates) {
+    if (
+      fs.existsSync(path.join(dir, 'config.json')) &&
+      fs.existsSync(path.join(dir, 'weights.bin'))
+    ) {
+      return dir;
+    }
+  }
+  return null;
+}
+
 function isModelSaved(modelKey: string): boolean {
-  const dir = path.join(MODELS_DIR, modelKey);
-  return (
-    fs.existsSync(path.join(dir, 'config.json')) &&
-    fs.existsSync(path.join(dir, 'weights.bin'))
-  );
+  return resolveModelDir(modelKey) !== null;
 }
 
 function getOrLoadTransformer(modelKey: string): NeuralTransformerClassifier {
@@ -294,8 +307,8 @@ function getOrLoadTransformer(modelKey: string): NeuralTransformerClassifier {
   if (!spec) {
     throw new Error(`Unknown model key '${modelKey}'.`);
   }
-  const modelDir = path.join(MODELS_DIR, modelKey);
-  if (!isModelSaved(modelKey)) {
+  const modelDir = resolveModelDir(modelKey);
+  if (!modelDir) {
     throw new ModelNotTrainedError('Model not trained');
   }
   const model = NeuralTransformerClassifier.load(modelDir, spec);
@@ -597,6 +610,14 @@ export function predictCompare(
 }
 
 export function startBackgroundTraining(modelKeys: string[]): Record<string, unknown> {
+  if (process.env.VERCEL === '1') {
+    return {
+      started: false,
+      reason:
+        'On-demand training requires a persistent local/container runtime (Vercel serverless filesystem is read-only). Pre-trained checkpoints are already loaded for inference.',
+      status: { ...trainStatus },
+    };
+  }
   if (trainStatus.running) {
     return {
       started: false,

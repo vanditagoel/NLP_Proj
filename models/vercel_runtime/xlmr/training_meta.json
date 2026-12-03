@@ -1,0 +1,26 @@
+{
+  "model_key": "xlmr",
+  "hf_id": "xlm-roberta-base",
+  "vocab_size": 10000,
+  "train_samples": 15535,
+  "val_samples": 3298,
+  "best_val_macro_f1": 0.8796,
+  "training_seconds": 257.56,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.3768,
+      "val_macro_f1": 0.8796
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.2101,
+      "val_macro_f1": 0.8732
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.1388,
+      "val_macro_f1": 0.8783
+    }
+  ]
+}

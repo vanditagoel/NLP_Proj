@@ -1,0 +1,25 @@
+{
+  "model_key": "xlmr",
+  "name": "XLM-RoBERTa (xlm-roberta-base)",
+  "hf_id": "xlm-roberta-base",
+  "family": "Multilingual Transformer",
+  "tokenizer_type": "sentencepiece",
+  "cased": true,
+  "d_model": 36,
+  "factor_dim": 36,
+  "num_heads": 4,
+  "d_ff": 72,
+  "max_len": 32,
+  "activation": "gelu",
+  "vocab_size": 10000,
+  "id2label": {
+    "0": "Favour",
+    "1": "Against",
+    "2": "None"
+  },
+  "label2id": {
+    "Favour": 0,
+    "Against": 1,
+    "None": 2
+  }
+}
