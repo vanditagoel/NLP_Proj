@@ -11,7 +11,7 @@ interface ModelsPageProps {
 
 export function ModelsPage({ models, evaluation, onRefresh }: ModelsPageProps) {
   const [selectedKey, setSelectedKey] = useState<string>(
-    evaluation?.best_model_key || evaluation?.models?.[0]?.model_key || 'muril'
+    evaluation?.best_model_key || evaluation?.models?.[0]?.model_key || 'xlmr'
   );
   const [cmViewMode, setCmViewMode] = useState<'matrix' | 'png'>('matrix');
   const [trainingBusy, setTrainingBusy] = useState(false);

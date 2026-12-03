@@ -199,25 +199,40 @@ def get_default_model_key() -> str:
     env_key = os.getenv("DEFAULT_MODEL_KEY", "").strip()
     if env_key:
         return env_key
-    sel_key = _get_final_selected_key()
-    final_dir = MODELS_DIR / "final_model"
-    if sel_key and (_has_transformer_weights(MODELS_DIR / sel_key) or _has_transformer_weights(final_dir)):
-        return str(sel_key)
     eval_data = get_evaluation_summary()
     best_key = eval_data.get("best_model_key")
     if best_key:
         if _has_transformer_weights(MODELS_DIR / best_key) or (TRAINED_CLASSICAL_DIR / f"{best_key}.joblib").exists():
             return str(best_key)
+    if _has_transformer_weights(MODELS_DIR / "xlmr"):
+        return "xlmr"
+    sel_key = _get_final_selected_key()
+    final_dir = MODELS_DIR / "final_model"
+    if sel_key and (_has_transformer_weights(MODELS_DIR / sel_key) or _has_transformer_weights(final_dir)):
+        return str(sel_key)
     for m in list_models():
         if m["trained"]:
             return str(m["model_key"])
-    return sel_key or "indicbert"
+    return "xlmr"
 
 
 def _resolve_transformer_dir(model_key: str) -> Path:
     specific_dir = MODELS_DIR / model_key
     if _has_transformer_weights(specific_dir):
         return specific_dir
+
+    default_key = os.getenv("DEFAULT_MODEL_KEY", "xlmr").strip() or "xlmr"
+    if model_key == default_key and (
+        os.getenv("FINAL_MODEL_REPO", "").strip() or os.getenv("MODEL_WEIGHTS_URL", "").strip()
+    ):
+        try:
+            from ml.models.transformer import ensure_final_model_weights
+
+            ensure_final_model_weights(specific_dir)
+        except Exception:
+            pass
+        if _has_transformer_weights(specific_dir):
+            return specific_dir
 
     final_dir = MODELS_DIR / "final_model"
     selected_key = _get_final_selected_key()
@@ -237,17 +252,40 @@ def _resolve_transformer_dir(model_key: str) -> Path:
 
 
 def get_readiness_info() -> dict[str, Any]:
-    """Return deployment health/readiness metadata including final_model weights status."""
-    final_dir = MODELS_DIR / "final_model"
-    weights_path = next((final_dir / name for name in _WEIGHT_FILE_NAMES if (final_dir / name).exists()), None)
+    """Return deployment health/readiness metadata for the active default model checkpoint."""
+    default_key = get_default_model_key()
+    if default_key in CLASSICAL_MODEL_SPECS:
+        art_path = TRAINED_CLASSICAL_DIR / f"{default_key}.joblib"
+        ready = art_path.exists()
+        size_mb = round(art_path.stat().st_size / (1024 * 1024), 2) if ready else 0.0
+        return {
+            "default_model_key": default_key,
+            "final_model_dir": str(art_path),
+            "final_model_ready": ready,
+            "weights_file": art_path.name if ready else None,
+            "weights_size_mb": size_mb,
+            "model_type": "classical",
+            "remote_weights_configured": False,
+        }
+
+    active_dir = _resolve_transformer_dir(default_key)
+    weights_path = next((active_dir / name for name in _WEIGHT_FILE_NAMES if (active_dir / name).exists()), None)
     weights_size_mb = round(weights_path.stat().st_size / (1024 * 1024), 2) if weights_path else 0.0
-    final_ready = _has_transformer_weights(final_dir)
+    final_ready = _has_transformer_weights(active_dir)
+    model_type = None
+    cfg_path = active_dir / "config.json"
+    if cfg_path.exists():
+        try:
+            model_type = json.loads(cfg_path.read_text(encoding="utf-8")).get("model_type")
+        except Exception:
+            pass
     return {
-        "default_model_key": get_default_model_key(),
-        "final_model_dir": str(final_dir),
+        "default_model_key": default_key,
+        "final_model_dir": str(active_dir),
         "final_model_ready": final_ready,
         "weights_file": weights_path.name if weights_path else None,
         "weights_size_mb": weights_size_mb,
+        "model_type": model_type,
         "remote_weights_configured": bool(
             os.getenv("FINAL_MODEL_REPO", "").strip() or os.getenv("MODEL_WEIGHTS_URL", "").strip()
         ),

@@ -32,7 +32,8 @@ RUN npm run build:frontend && npm run build:charts \
 ENV PYTHONUNBUFFERED=1
 ENV HF_HOME=/tmp/huggingface
 ENV PORT=7860
-ENV DEFAULT_MODEL_KEY=indicbert
+ENV DEFAULT_MODEL_KEY=xlmr
+ENV FINAL_MODEL_REPO=Yaditi/indic-climate-stance-xlmr
 ENV CORS_ORIGINS=*
 ENV CORS_ORIGIN_REGEX=
 ENV MAX_BATCH_ROWS=1000

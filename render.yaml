@@ -10,7 +10,7 @@ services:
     plan: standard
     envVars:
       - key: DEFAULT_MODEL_KEY
-        value: indicbert
+        value: xlmr
       - key: MAX_BATCH_ROWS
         value: "1000"
       - key: PORT
@@ -20,7 +20,7 @@ services:
       - key: CORS_ORIGIN_REGEX
         value: "https://.*\\.vercel\\.app"
       - key: FINAL_MODEL_REPO
-        sync: false
+        value: "Yaditi/indic-climate-stance-xlmr"
       - key: MODEL_WEIGHTS_URL
         sync: false
       - key: HF_TOKEN

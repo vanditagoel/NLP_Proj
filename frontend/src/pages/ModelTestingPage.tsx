@@ -30,9 +30,9 @@ const EXAMPLES = [
 export function ModelTestingPage({ models }: { models: RegisteredModel[] }) {
   const trainedModels = models.filter((m) => m.trained);
   const preferredDefault =
-    trainedModels.find((m) => m.model_key === 'indicbert')?.model_key ||
+    trainedModels.find((m) => m.model_key === 'xlmr')?.model_key ||
     trainedModels[0]?.model_key ||
-    'indicbert';
+    'xlmr';
   const [text, setText] = useState(EXAMPLES[0].text);
   const [language, setLanguage] = useState('Auto');
   const [selectedModel, setSelectedModel] = useState<string>(preferredDefault);
@@ -49,7 +49,7 @@ export function ModelTestingPage({ models }: { models: RegisteredModel[] }) {
   const [csvPreviewRows, setCsvPreviewRows] = useState<string[][]>([]);
   const [textColumn, setTextColumn] = useState('text');
   const [batchModelKeys, setBatchModelKeys] = useState<string[]>(
-    trainedModels.length > 0 ? [preferredDefault] : ['indicbert']
+    trainedModels.length > 0 ? [preferredDefault] : ['xlmr']
   );
   const [batchLoading, setBatchLoading] = useState(false);
   const [batchError, setBatchError] = useState<string | null>(null);

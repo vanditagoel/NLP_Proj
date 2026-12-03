@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.app.routes.api import router
-from backend.app.services.ml_service import get_readiness_info
+from backend.app.services.ml_service import get_default_model_key, get_readiness_info
 from ml.models.transformer import ensure_final_model_weights
 from ml.utils import CHARTS_DIR, MODELS_DIR, ROOT_DIR, ensure_directories
 
@@ -29,8 +29,9 @@ _allow_origin_regex = os.getenv("CORS_ORIGIN_REGEX", "").strip() or None
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    final_dir = Path(MODELS_DIR) / "final_model"
-    ensure_final_model_weights(final_dir)
+    default_key = get_default_model_key()
+    target_dir = Path(MODELS_DIR) / (default_key if default_key else "xlmr")
+    ensure_final_model_weights(target_dir)
     if os.getenv("PRELOAD_DEFAULT_MODEL", "").strip().lower() in ("1", "true", "yes"):
         try:
             from backend.app.services.ml_service import predict_single

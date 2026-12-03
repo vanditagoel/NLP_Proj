@@ -2,7 +2,7 @@
 
 **Project:** Detecting Stance in Media on Global Warming for Indic Languages (`CSET346 — Milestone 3`)  
 **Official GitHub Repository:** `https://github.com/vanditagoel/NLP_Proj` (Target Branch: `milestone-3-final`)  
-**Selected Production Model:** `IndicBERTv2 (ai4bharat/IndicBERTv2-MLM-only)` in [`models/final_model/`](../models/final_model) (`model.safetensors` = `1.11 GB` / `1,112,198,276` bytes)
+**Selected Default Production Model:** `XLM-RoBERTa (xlm-roberta-base fine-tuned)` (`DEFAULT_MODEL_KEY=xlmr`, `FINAL_MODEL_REPO=Yaditi/indic-climate-stance-xlmr`, Test Macro F1 `0.9017`, Accuracy `89.94%`, `models/xlmr/model.safetensors` = `1.11 GB` / `1,112,208,084` bytes). *(Note: `IndicBERTv2` is also archived on Hub at `Yaditi/indic-climate-stance-indicbertv2`.)*
 
 ---
 
@@ -52,8 +52,8 @@ Push `models/final_model/model.safetensors` directly to the HF Space Git remote 
 ### 3.2 Backend Environment Variables (`.env.backend.example` -> HF Spaces / Render / Railway)
 | Variable | Recommended Production Value | Purpose |
 |---|---|---|
-| `DEFAULT_MODEL_KEY` | `indicbert` | Resolves automatically to `models/final_model/` via `selection_meta.json` |
-| `FINAL_MODEL_REPO` | `<hf-user>/indic-climate-stance-indicbertv2` | Auto-downloads `model.safetensors` if missing locally *(unless using Git LFS)* |
+| `DEFAULT_MODEL_KEY` | `xlmr` | Default inference model (`XLM-RoBERTa`, Macro F1 `0.9017`) |
+| `FINAL_MODEL_REPO` | `Yaditi/indic-climate-stance-xlmr` | Auto-downloads fine-tuned XLM-R weights into `models/xlmr/` if absent locally |
 | `MODEL_WEIGHTS_URL` | *(optional fallback)* | Direct HTTPS URL to `model.safetensors` if not using `FINAL_MODEL_REPO` |
 | `HF_TOKEN` | *(secret; only if private)* | Hugging Face read token for private `FINAL_MODEL_REPO` |
 | `CORS_ORIGINS` | `https://<your-app>.vercel.app` | Comma-separated allowed Vercel production origin(s) (trailing slashes stripped automatically) |

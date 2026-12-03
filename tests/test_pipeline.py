@@ -230,8 +230,17 @@ def test_final_model_fallback_resolution(tmp_path: Path, monkeypatch):
     )
 
     monkeypatch.setattr(ml_service, "MODELS_DIR", fake_models)
-    assert ml_service.get_default_model_key() == "indicbert"
+    monkeypatch.setenv("DEFAULT_MODEL_KEY", "")
     assert ml_service._resolve_transformer_dir("indicbert") == final_dir
+
+    xlmr_dir = fake_models / "xlmr"
+    xlmr_dir.mkdir(parents=True)
+    (xlmr_dir / "config.json").write_text('{"model_type": "xlm-roberta"}', encoding="utf-8")
+    (xlmr_dir / "model.safetensors").write_bytes(b"stub-xlmr-weights")
+    assert ml_service.get_default_model_key() == "xlmr"
+    assert ml_service._resolve_transformer_dir("xlmr") == xlmr_dir
     readiness = ml_service.get_readiness_info()
+    assert readiness["default_model_key"] == "xlmr"
     assert readiness["final_model_ready"] is True
+    assert readiness["model_type"] == "xlm-roberta"
     assert readiness["weights_file"] == "model.safetensors"
