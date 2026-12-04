@@ -237,13 +237,16 @@ def _resolve_transformer_dir(model_key: str) -> Path:
     final_dir = MODELS_DIR / "final_model"
     selected_key = _get_final_selected_key()
     if model_key == "final_model" or (selected_key and model_key == selected_key):
-        if not _has_transformer_weights(final_dir) and (
-            os.getenv("FINAL_MODEL_REPO", "").strip() or os.getenv("MODEL_WEIGHTS_URL", "").strip()
-        ):
+        indic_repo = os.getenv("INDICBERT_MODEL_REPO", "").strip()
+        if not indic_repo:
+            cand_repo = os.getenv("FINAL_MODEL_REPO", "").strip()
+            if "indicbert" in cand_repo.lower():
+                indic_repo = cand_repo
+        if not _has_transformer_weights(final_dir) and indic_repo:
             try:
                 from ml.models.transformer import ensure_final_model_weights
 
-                ensure_final_model_weights(final_dir)
+                ensure_final_model_weights(final_dir, repo_id=indic_repo)
             except Exception:
                 pass
         if (final_dir / "config.json").exists():

@@ -1,11 +1,25 @@
 """Word2Vec and FastText mean-pooling scikit-learn feature transformers trained strictly on train splits."""
 from __future__ import annotations
 
-from typing import Iterable
+from typing import TYPE_CHECKING, Any, Iterable
 
 import numpy as np
-from gensim.models import FastText, Word2Vec
 from sklearn.base import BaseEstimator, TransformerMixin
+
+if TYPE_CHECKING:
+    from gensim.models import FastText, Word2Vec
+
+
+def _load_gensim_models() -> tuple[Any, Any]:
+    """Import gensim lazily so FastAPI startup and transformer serving do not require it."""
+    try:
+        from gensim.models import FastText, Word2Vec
+    except ImportError as exc:
+        raise RuntimeError(
+            "gensim is required to train or run Word2Vec/FastText models. "
+            "Install dependencies under Python 3.11 (e.g., pip install -r requirements.txt)."
+        ) from exc
+    return FastText, Word2Vec
 
 
 def _tokenize(text: str) -> list[str]:
@@ -35,9 +49,10 @@ class GensimMeanEmbeddingVectorizer(BaseEstimator, TransformerMixin):
         self.model_: Word2Vec | FastText | None = None
 
     def fit(self, X: Iterable[str], y: Iterable[str] | None = None) -> "GensimMeanEmbeddingVectorizer":
+        fasttext_cls, word2vec_cls = _load_gensim_models()
         sentences = [_tokenize(t) for t in X]
         if self.algo == "fasttext":
-            self.model_ = FastText(
+            self.model_ = fasttext_cls(
                 sentences=sentences,
                 vector_size=self.vector_size,
                 window=self.window,
@@ -48,7 +63,7 @@ class GensimMeanEmbeddingVectorizer(BaseEstimator, TransformerMixin):
                 workers=1,
             )
         else:
-            self.model_ = Word2Vec(
+            self.model_ = word2vec_cls(
                 sentences=sentences,
                 vector_size=self.vector_size,
                 window=self.window,

@@ -9,6 +9,8 @@ services:
     # or deploy for free on Hugging Face Spaces Docker SDK (CPU Basic: 16 GB RAM Free).
     plan: standard
     envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.11"
       - key: DEFAULT_MODEL_KEY
         value: xlmr
       - key: MAX_BATCH_ROWS

@@ -262,12 +262,12 @@ def has_transformer_weights(model_dir: Path) -> bool:
     return any((model_dir / fname).exists() for fname in _WEIGHT_FILES)
 
 
-def ensure_final_model_weights(model_dir: Path) -> bool:
-    """Download final_model weights from FINAL_MODEL_REPO (HF Hub) or MODEL_WEIGHTS_URL if absent."""
+def ensure_final_model_weights(model_dir: Path, repo_id: str | None = None) -> bool:
+    """Download transformer weights from a Hugging Face Hub repo or MODEL_WEIGHTS_URL if absent."""
     if has_transformer_weights(model_dir):
         return True
 
-    hf_repo = os.getenv("FINAL_MODEL_REPO", "").strip()
+    hf_repo = (repo_id if repo_id is not None else os.getenv("FINAL_MODEL_REPO", "")).strip()
     weights_url = os.getenv("MODEL_WEIGHTS_URL", "").strip()
     if not hf_repo and not weights_url:
         return False

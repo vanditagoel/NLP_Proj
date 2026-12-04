@@ -185,9 +185,21 @@ def test_fastapi_endpoints_and_csv_batch():
         assert "prediction" in r_batch.text
 
 
-def test_prediction_and_validation_scripts(tmp_path: Path):
+def test_prediction_and_validation_scripts(tmp_path: Path, monkeypatch):
+    import joblib
+    from ml.utils import TRAINED_CLASSICAL_DIR
+    import scripts.generate_predictions as gen_mod
     from scripts.generate_predictions import generate_predictions
     from scripts.validate_output import validate_predictions
+
+    if not (TRAINED_CLASSICAL_DIR / "tfidf_logreg.joblib").exists():
+        tmp_classical = tmp_path / "trained"
+        tmp_classical.mkdir(parents=True, exist_ok=True)
+        seed_df = build_seed_multilingual_dataframe()
+        pipe = build_classical_pipeline("tfidf_logreg", seed=42)
+        pipe.fit(seed_df["text"].tolist(), seed_df["label"].tolist())
+        joblib.dump(pipe, tmp_classical / "tfidf_logreg.joblib")
+        monkeypatch.setattr(gen_mod, "TRAINED_CLASSICAL_DIR", tmp_classical)
 
     rows = []
     for i in range(5):
@@ -244,3 +256,22 @@ def test_final_model_fallback_resolution(tmp_path: Path, monkeypatch):
     assert readiness["final_model_ready"] is True
     assert readiness["model_type"] == "xlm-roberta"
     assert readiness["weights_file"] == "model.safetensors"
+
+
+def test_lazy_gensim_import_and_vectors(monkeypatch):
+    import importlib
+    import sys
+    from ml.features import embeddings
+
+    monkeypatch.setitem(sys.modules, "gensim", None)
+    monkeypatch.setitem(sys.modules, "gensim.models", None)
+    importlib.reload(embeddings)
+    vec = embeddings.GensimMeanEmbeddingVectorizer(algo="word2vec", vector_size=8, min_count=1, epochs=2)
+    assert vec is not None
+
+    monkeypatch.undo()
+    importlib.reload(embeddings)
+    X = embeddings.GensimMeanEmbeddingVectorizer(algo="word2vec", vector_size=8, min_count=1, epochs=2).fit_transform(
+        ["climate change is real", "global warming concern"]
+    )
+    assert X.shape == (2, 8)
